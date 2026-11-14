@@ -1,4 +1,4 @@
-# LP Note
+# LP Note v1.1
 
 Hosting sederhana untuk file `.md` dan `.html`. Live di `lpnote.web.app`.
 
@@ -21,3 +21,7 @@ Hosting sederhana untuk file `.md` dan `.html`. Live di `lpnote.web.app`.
 node build.js
 ```
 Hasilnya ada di folder `dist/`.
+
+## Riwayat versi
+
+Lihat [CHANGELOG.md](CHANGELOG.md).

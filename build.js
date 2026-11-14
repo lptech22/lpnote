@@ -8,6 +8,7 @@ const IMG = path.join(__dirname, "img");
 const OUT = path.join(__dirname, "dist");
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ALLOWED = [".md", ".html"];
+const VERSION = "1.1";
 
 const esc = (s) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -424,7 +425,7 @@ function landingPage(items) {
   </section>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<footer class="foot">Powered by LP Tech</footer>
+<footer class="foot">Powered by LP Tech · v${VERSION}</footer>
 <script type="application/json" id="data">${json(data)}</script>
 <script>${LANDING_JS}</script>`, THEME_BOOT);
 }
