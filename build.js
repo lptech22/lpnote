@@ -58,7 +58,9 @@ a{color:var(--accent);text-decoration:none}
 
 const VIEWER_CSS = THEME + `
 .bar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:var(--glass-strong);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border-bottom:1px solid var(--stroke);font-size:15px}
-.bar .back{color:var(--accent);font-weight:500}
+.back-btn{flex-shrink:0;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);box-shadow:var(--shadow)}
+.back-btn:active{transform:scale(.92)}
+.back-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .bar .title{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill{display:inline-block;padding:8px 16px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--stroke);color:var(--accent);font-weight:500;font-size:15px}
 .doc{max-width:760px;margin:0 auto;padding:20px 16px 56px}
@@ -251,7 +253,7 @@ ${head}
 function viewerPage(base, file, md) {
   const name = toTitle(base);
   return page(`${name} · LP Note`, VIEWER_CSS, `
-<header class="bar"><a class="back" href="/">← LP Note</a><span class="title">${esc(name)}</span><a class="pill" href="./${esc(file)}" download>Unduh</a></header>
+<header class="bar"><a class="back-btn" href="/" aria-label="Kembali ke LP Note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a><span class="title">${esc(name)}</span><a class="pill" href="./${esc(file)}" download>Unduh</a></header>
 <main class="doc"><article class="panel" id="content"></article></main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
