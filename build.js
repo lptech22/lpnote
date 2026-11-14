@@ -57,11 +57,13 @@ a{color:var(--accent);text-decoration:none}
 `;
 
 const VIEWER_CSS = THEME + `
-.bar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:var(--glass-strong);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border-bottom:1px solid var(--stroke);font-size:15px}
-.back-btn{flex-shrink:0;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);box-shadow:var(--shadow)}
+.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px;background:var(--glass-strong);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border-bottom:1px solid var(--stroke)}
+.back-btn,.icon-btn{flex-shrink:0;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);box-shadow:var(--shadow);cursor:pointer}
+.actions{display:flex;align-items:center;gap:8px}
+.icon-btn[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 .back-btn:active{transform:scale(.92)}
 .back-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.bar .title{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
 .pill{display:inline-block;padding:8px 16px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--stroke);color:var(--accent);font-weight:500;font-size:15px}
 .doc{max-width:760px;margin:0 auto;padding:20px 16px 56px}
 .panel{padding:28px 26px;overflow-wrap:break-word;background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--stroke);border-radius:26px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.45)}
@@ -82,6 +84,10 @@ const VIEWER_CSS = THEME + `
 .panel th{font-weight:600}
 .panel img{max-width:100%;height:auto;border-radius:12px}
 .panel hr{border:0;border-top:1px solid var(--sep);margin:2em 0}
+.icon-btn:active,.back-btn:active{transform:scale(.92)}
+.icon-btn:focus-visible,.back-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wide .doc{max-width:none;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.wide .panel{width:max(100%,1000px)}
 .panel,.panel *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .codebox{position:relative;margin:0 0 1em}
 .codebox pre{margin:0}
@@ -253,7 +259,14 @@ ${head}
 function viewerPage(base, file, md) {
   const name = toTitle(base);
   return page(`${name} · LP Note`, VIEWER_CSS, `
-<header class="bar"><a class="back-btn" href="/" aria-label="Kembali ke LP Note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a><span class="title">${esc(name)}</span><a class="pill" href="./${esc(file)}" download>Unduh</a></header>
+<header class="bar">
+<a class="back-btn" href="/" aria-label="Kembali ke LP Note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<span class="title">${esc(name)}</span>
+<div class="actions">
+<button id="wide" class="icon-btn" type="button" aria-label="Tampilan desktop" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+<a class="icon-btn" href="./${esc(file)}" download aria-label="Unduh file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>
+</div>
+</header>
 <main class="doc"><article class="panel" id="content"></article></main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
@@ -302,6 +315,11 @@ function viewerPage(base, file, md) {
       });
     });
     box.appendChild(b);
+  });
+  const wideBtn = document.getElementById("wide");
+  wideBtn.addEventListener("click", function () {
+    const on = document.body.classList.toggle("wide");
+    wideBtn.setAttribute("aria-pressed", on ? "true" : "false");
   });
 </script>`);
 }
