@@ -83,10 +83,10 @@ const VIEWER_CSS = THEME + `
 const LANDING_CSS = THEME + `
 .topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;width:min(560px,calc(100% - 24px));padding:8px 8px 8px 8px;border-radius:999px}
 .logo{display:block;width:36px;height:36px;border-radius:10px;flex-shrink:0}
-.brand{display:flex;flex-direction:column;min-width:0;flex:0 1 auto;line-height:1.25}
+.brand{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;line-height:1.25}
 .brand-name{font-size:16px;font-weight:600;letter-spacing:-.01em}
 .brand-sub{font-size:12px;color:var(--muted)}
-.theme{flex-shrink:0;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);cursor:pointer;transition:transform .2s cubic-bezier(.2,.9,.3,1.3)}
+.theme{flex-shrink:0;margin-left:auto;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);cursor:pointer;transition:transform .2s cubic-bezier(.2,.9,.3,1.3)}
 .theme:active{transform:scale(.92)}
 .theme:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 88px) 16px 120px}
@@ -94,7 +94,7 @@ const LANDING_CSS = THEME + `
 .search{flex:1;min-width:0;height:48px;padding:0 18px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);font:inherit;font-size:16px;box-shadow:var(--shadow);-webkit-appearance:none;appearance:none;outline:none}
 .search::placeholder{color:var(--muted)}
 .search:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.sort{flex-shrink:0;display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--accent);font:600 12px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:var(--shadow);cursor:pointer;transition:transform .2s cubic-bezier(.2,.9,.3,1.3)}
+.sort{flex-shrink:0;display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--accent);box-shadow:var(--shadow);cursor:pointer;transition:transform .2s cubic-bezier(.2,.9,.3,1.3)}
 .sort:active{transform:scale(.92)}
 .sort.bump{animation:bump .35s cubic-bezier(.2,.9,.3,1.3)}
 .sort:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -192,7 +192,6 @@ function toast(msg) {
 
 btn.addEventListener("click", function () {
   mode = (mode + 1) % MODES.length;
-  btn.textContent = MODES[mode].label;
   btn.classList.remove("bump");
   void btn.offsetWidth;
   btn.classList.add("bump");
@@ -278,7 +277,7 @@ function landingPage(items) {
 <main class="wrap">
   <div class="search-row">
     <input id="q" class="search" type="search" placeholder="Cari file" aria-label="Cari file" autocomplete="off">
-    <button id="sort" class="sort" type="button" aria-label="Ubah urutan">A–Z</button>
+    <button id="sort" class="sort" type="button" aria-label="Ubah urutan"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button>
   </div>
   <p id="meta" class="meta"></p>
   <section class="glass">
