@@ -52,6 +52,8 @@ a{color:var(--accent);text-decoration:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--glass-strong)}}
 @media (prefers-reduced-transparency:reduce){.glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--glass-strong)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);z-index:30;transform:translate(-50%,12px) scale(.96);opacity:0;pointer-events:none;padding:11px 20px;border-radius:999px;background:var(--glass-strong);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--stroke);box-shadow:var(--shadow);font-size:15px;font-weight:500;white-space:nowrap;transition:opacity .3s ease,transform .45s cubic-bezier(.2,.9,.3,1.25)}
+.toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
 `;
 
 const VIEWER_CSS = THEME + `
@@ -117,8 +119,6 @@ const LANDING_CSS = THEME + `
 .slug{font-size:13px;color:var(--muted)}
 .tag{flex-shrink:0;font-size:12px;font-weight:500;color:var(--muted);background:var(--code);padding:3px 9px;border-radius:999px}
 .empty{padding:18px;color:var(--muted)}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);z-index:30;transform:translate(-50%,12px) scale(.96);opacity:0;pointer-events:none;padding:11px 20px;border-radius:999px;background:var(--glass-strong);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--stroke);box-shadow:var(--shadow);font-size:15px;font-weight:500;white-space:nowrap;transition:opacity .3s ease,transform .45s cubic-bezier(.2,.9,.3,1.25)}
-.toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
 .foot{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);text-align:center;font-size:12px;color:var(--muted)}
 `;
 
@@ -253,12 +253,20 @@ function viewerPage(base, file, md) {
   return page(`${name} · LP Note`, VIEWER_CSS, `
 <header class="bar"><a class="back" href="/">← LP Note</a><span class="title">${esc(name)}</span><a class="pill" href="./${esc(file)}" download>Unduh</a></header>
 <main class="doc"><article class="panel" id="content"></article></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script type="application/json" id="md-data">${json(md)}</script>
 <script>
   const md = JSON.parse(document.getElementById("md-data").textContent);
   document.getElementById("content").innerHTML = DOMPurify.sanitize(marked.parse(md));
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove("show"); }, 1800);
+  }
   function copyText(text) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
     return new Promise(function (resolve, reject) {
@@ -286,11 +294,9 @@ function viewerPage(base, file, md) {
     b.textContent = "Salin";
     b.addEventListener("click", function () {
       copyText(pre.textContent).then(function () {
-        b.textContent = "Tersalin";
-        setTimeout(function () { b.textContent = "Salin"; }, 1500);
+        showToast("Kode tersalin");
       }, function () {
-        b.textContent = "Gagal";
-        setTimeout(function () { b.textContent = "Salin"; }, 1500);
+        showToast("Gagal menyalin");
       });
     });
     box.appendChild(b);
