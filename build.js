@@ -78,6 +78,11 @@ const VIEWER_CSS = THEME + `
 .panel th{font-weight:600}
 .panel img{max-width:100%;height:auto;border-radius:12px}
 .panel hr{border:0;border-top:1px solid var(--sep);margin:2em 0}
+.panel,.panel *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.codebox{position:relative;margin:0 0 1em}
+.codebox pre{margin:0}
+.copy{position:absolute;top:8px;right:8px;padding:4px 11px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--accent);font:500 12px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
+.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 `;
 
 const LANDING_CSS = THEME + `
@@ -254,6 +259,42 @@ function viewerPage(base, file, md) {
 <script>
   const md = JSON.parse(document.getElementById("md-data").textContent);
   document.getElementById("content").innerHTML = DOMPurify.sanitize(marked.parse(md));
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) resolve(); else reject(new Error("copy"));
+    });
+  }
+  document.querySelectorAll("#content pre").forEach(function (pre) {
+    const box = document.createElement("div");
+    box.className = "codebox";
+    pre.parentNode.insertBefore(box, pre);
+    box.appendChild(pre);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "copy";
+    b.textContent = "Salin";
+    b.addEventListener("click", function () {
+      copyText(pre.textContent).then(function () {
+        b.textContent = "Tersalin";
+        setTimeout(function () { b.textContent = "Salin"; }, 1500);
+      }, function () {
+        b.textContent = "Gagal";
+        setTimeout(function () { b.textContent = "Salin"; }, 1500);
+      });
+    });
+    box.appendChild(b);
+  });
 </script>`);
 }
 
