@@ -86,8 +86,9 @@ const VIEWER_CSS = THEME + `
 .panel hr{border:0;border-top:1px solid var(--sep);margin:2em 0}
 .icon-btn:active,.back-btn:active{transform:scale(.92)}
 .icon-btn:focus-visible,.back-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wide .doc{max-width:none;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.wide .panel{width:max(100%,1000px)}
+body.wide{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.wide .doc{flex:1;min-height:0;width:100%;max-width:none;overflow:auto;padding:16px;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.wide .panel{min-width:1000px}
 .panel,.panel *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .codebox{position:relative;margin:0 0 1em}
 .codebox pre{margin:0}
@@ -317,10 +318,31 @@ function viewerPage(base, file, md) {
     box.appendChild(b);
   });
   const wideBtn = document.getElementById("wide");
+  const panelEl = document.getElementById("content");
+  const docEl = document.querySelector(".doc");
+  let scale = 1;
+  let pinch = null;
+  function touchDist(t) {
+    return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  }
   wideBtn.addEventListener("click", function () {
     const on = document.body.classList.toggle("wide");
     wideBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    if (!on) { scale = 1; panelEl.style.zoom = ""; }
   });
+  docEl.addEventListener("touchstart", function (e) {
+    if (!document.body.classList.contains("wide") || e.touches.length !== 2) return;
+    pinch = { d: touchDist(e.touches), s: scale };
+  }, { passive: true });
+  docEl.addEventListener("touchmove", function (e) {
+    if (!document.body.classList.contains("wide") || e.touches.length !== 2 || !pinch) return;
+    e.preventDefault();
+    scale = Math.min(3, Math.max(0.5, pinch.s * touchDist(e.touches) / pinch.d));
+    panelEl.style.zoom = String(scale);
+  }, { passive: false });
+  docEl.addEventListener("touchend", function (e) {
+    if (e.touches.length < 2) pinch = null;
+  }, { passive: true });
 </script>`);
 }
 
