@@ -410,7 +410,7 @@ function landingPage(items) {
   <img class="logo" src="/img/icon-512.png" alt="" width="36" height="36">
   <div class="brand">
     <span class="brand-name">LP Note</span>
-    <span class="brand-sub">Catatan &amp; alat kecil</span>
+    <span class="brand-sub">Catatan &amp; Alat Kecil</span>
   </div>
   <button id="theme" class="theme" type="button" aria-label="Ganti tema"></button>
 </header>
