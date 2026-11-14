@@ -1,6 +1,7 @@
 // build.js: membangun folder dist/ dari files/ dan img/. Tanpa dependensi, cukup Node.js.
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 
 const SRC = path.join(__dirname, "files");
 const IMG = path.join(__dirname, "img");
@@ -14,6 +15,18 @@ const json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
 // go-tools-termux -> Go Tools Termux
 const toTitle = (slug) =>
   slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+
+// Waktu commit terakhir yang menyentuh file (dari git). Jika git tidak ada, pakai waktu modifikasi.
+function lastChange(file, full) {
+  try {
+    const out = execFileSync("git", ["log", "-1", "--format=%ct", "--", "files/" + file], {
+      cwd: __dirname,
+      stdio: ["ignore", "pipe", "ignore"],
+    }).toString().trim();
+    if (out) return Number(out) * 1000;
+  } catch (e) {}
+  return fs.statSync(full).mtimeMs;
+}
 
 function fail(msg) {
   console.error("ERROR: " + msg);
@@ -68,9 +81,9 @@ const VIEWER_CSS = THEME + `
 `;
 
 const LANDING_CSS = THEME + `
-.topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:min(560px,calc(100% - 24px));padding:8px 8px 8px 8px;border-radius:999px}
+.topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;width:min(560px,calc(100% - 24px));padding:8px 8px 8px 8px;border-radius:999px}
 .logo{display:block;width:36px;height:36px;border-radius:10px;flex-shrink:0}
-.brand{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25;padding-left:2px}
+.brand{display:flex;flex-direction:column;min-width:0;flex:0 1 auto;line-height:1.25}
 .brand-name{font-size:16px;font-weight:600;letter-spacing:-.01em}
 .brand-sub{font-size:12px;color:var(--muted)}
 .theme{flex-shrink:0;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);cursor:pointer;transition:transform .2s cubic-bezier(.2,.9,.3,1.3)}
@@ -89,11 +102,11 @@ const LANDING_CSS = THEME + `
 .meta{margin:0 6px 12px;font-size:13px;color:var(--muted)}
 .list{list-style:none;margin:0;padding:0}
 .list li+li{border-top:1px solid var(--sep)}
-.list a{display:flex;align-items:center;gap:14px;padding:14px 18px;color:var(--ink);transition:background-color .2s}
+.list a{display:flex;align-items:center;gap:12px;padding:14px 18px 14px 12px;color:var(--ink);transition:background-color .2s}
 .list a:hover{background:rgba(255,255,255,.12)}
 .list a:active{opacity:.7}
 .list a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.num{flex-shrink:0;width:22px;text-align:right;font-size:14px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.num{flex-shrink:0;width:18px;text-align:right;font-size:14px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 .info{display:flex;flex-direction:column;min-width:0;flex:1}
 .name{font-size:17px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slug{font-size:13px;color:var(--muted)}
@@ -110,6 +123,8 @@ const ITEMS = JSON.parse(document.getElementById("data").textContent);
 const MODES = [
   { label: "A–Z", name: "A ke Z", toast: "Urutan: A ke Z" },
   { label: "Z–A", name: "Z ke A", toast: "Urutan: Z ke A" },
+  { label: "Baru", name: "terbaru dulu", toast: "Urutan: terbaru dulu" },
+  { label: "Lama", name: "terlama dulu", toast: "Urutan: terlama dulu" },
   { label: "Tipe", name: "per tipe file", toast: "Urutan: per tipe file" },
   { label: "Besar", name: "terbesar dulu", toast: "Urutan: file terbesar dulu" }
 ];
@@ -143,8 +158,10 @@ function sortItems(arr) {
   const byTitle = function (a, b) { return a.title.localeCompare(b.title, "id"); };
   if (mode === 0) copy.sort(byTitle);
   if (mode === 1) copy.sort(function (a, b) { return b.title.localeCompare(a.title, "id"); });
-  if (mode === 2) copy.sort(function (a, b) { return a.type.localeCompare(b.type) || byTitle(a, b); });
-  if (mode === 3) copy.sort(function (a, b) { return b.size - a.size || byTitle(a, b); });
+  if (mode === 2) copy.sort(function (a, b) { return b.updated - a.updated || byTitle(a, b); });
+  if (mode === 3) copy.sort(function (a, b) { return a.updated - b.updated || byTitle(a, b); });
+  if (mode === 4) copy.sort(function (a, b) { return a.type.localeCompare(b.type) || byTitle(a, b); });
+  if (mode === 5) copy.sort(function (a, b) { return b.size - a.size || byTitle(a, b); });
   return copy;
 }
 
@@ -247,6 +264,7 @@ function landingPage(items) {
     slug: i.base,
     type: i.ext.slice(1),
     size: i.size,
+    updated: i.updated,
   }));
   return page("LP Note", LANDING_CSS, `
 <header class="topbar glass">
@@ -300,7 +318,7 @@ for (const file of fs.readdirSync(SRC).sort()) {
     fail(`"${file}" bentrok dengan "${seen.get(base)}". Pakai salah satu nama saja.`);
   }
   seen.set(base, file);
-  items.push({ file, base, ext, size: fs.statSync(full).size });
+  items.push({ file, base, ext, size: fs.statSync(full).size, updated: lastChange(file, full) });
 }
 
 // 2. Bangun ulang dist/
