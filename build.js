@@ -20,12 +20,20 @@ function fail(msg) {
   process.exit(1);
 }
 
+const LIGHT_VARS = `--glass:rgba(255,255,255,.5);--glass-strong:rgba(255,255,255,.8);--stroke:rgba(255,255,255,.75);--ink:#111216;--muted:rgba(60,60,67,.62);--sep:rgba(60,60,67,.16);--accent:#007AFF;--code:rgba(120,120,128,.14);--shadow:0 10px 40px rgba(20,30,60,.10);color-scheme:light`;
+const DARK_VARS = `--glass:rgba(44,44,50,.5);--glass-strong:rgba(58,58,64,.85);--stroke:rgba(255,255,255,.14);--ink:#F5F5F7;--muted:rgba(235,235,245,.6);--sep:rgba(84,84,88,.55);--accent:#0A84FF;--code:rgba(120,120,128,.24);--shadow:0 10px 40px rgba(0,0,0,.45);color-scheme:dark`;
+const LIGHT_BG = `radial-gradient(60vmax 60vmax at 8% -10%,#BFD9FF 0%,transparent 70%),radial-gradient(50vmax 50vmax at 100% 25%,#FFD3EA 0%,transparent 70%),radial-gradient(60vmax 60vmax at 35% 110%,#FFE6BF 0%,transparent 70%),#EDF1F8`;
+const DARK_BG = `radial-gradient(60vmax 60vmax at 8% -10%,#1E3A6E 0%,transparent 70%),radial-gradient(50vmax 50vmax at 100% 25%,#4A1F5C 0%,transparent 70%),radial-gradient(60vmax 60vmax at 35% 110%,#5C3A12 0%,transparent 70%),#0B0C12`;
+
+// Tema: ikut sistem secara default, bisa dipaksa lewat data-theme="light" atau "dark".
 const THEME = `
-:root{--glass:rgba(255,255,255,.5);--glass-strong:rgba(255,255,255,.8);--stroke:rgba(255,255,255,.75);--ink:#111216;--muted:rgba(60,60,67,.62);--sep:rgba(60,60,67,.16);--accent:#007AFF;--code:rgba(120,120,128,.14);--shadow:0 10px 40px rgba(20,30,60,.10);color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--glass:rgba(44,44,50,.5);--glass-strong:rgba(58,58,64,.85);--stroke:rgba(255,255,255,.14);--ink:#F5F5F7;--muted:rgba(235,235,245,.6);--sep:rgba(84,84,88,.55);--accent:#0A84FF;--code:rgba(120,120,128,.24);--shadow:0 10px 40px rgba(0,0,0,.45);color-scheme:dark}}
+:root{${LIGHT_VARS}}
+:root[data-theme=dark]{${DARK_VARS}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){${DARK_VARS}}}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:${LIGHT_BG};background-attachment:fixed}
+:root[data-theme=dark] body{background:${DARK_BG};background-attachment:fixed}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:${DARK_BG};background-attachment:fixed}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(60vmax 60vmax at 8% -10%,#BFD9FF 0%,transparent 70%),radial-gradient(50vmax 50vmax at 100% 25%,#FFD3EA 0%,transparent 70%),radial-gradient(60vmax 60vmax at 35% 110%,#FFE6BF 0%,transparent 70%),#EDF1F8;background-attachment:fixed}
-@media (prefers-color-scheme:dark){body{background:radial-gradient(60vmax 60vmax at 8% -10%,#1E3A6E 0%,transparent 70%),radial-gradient(50vmax 50vmax at 100% 25%,#4A1F5C 0%,transparent 70%),radial-gradient(60vmax 60vmax at 35% 110%,#5C3A12 0%,transparent 70%),#0B0C12;background-attachment:fixed}}
 a{color:var(--accent);text-decoration:none}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--stroke);border-radius:26px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.45);overflow:hidden}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--glass-strong)}}
@@ -60,29 +68,34 @@ const VIEWER_CSS = THEME + `
 `;
 
 const LANDING_CSS = THEME + `
-.topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:10px;width:min(560px,calc(100% - 24px));padding:8px 18px 8px 8px;border-radius:999px}
+.topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:min(560px,calc(100% - 24px));padding:8px 8px 8px 8px;border-radius:999px}
 .logo{display:block;width:36px;height:36px;border-radius:10px;flex-shrink:0}
-.brand-name{font-size:17px;font-weight:600;letter-spacing:-.01em}
-.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 84px) 16px 120px}
-.search-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.search{flex:1;min-width:0;height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);font:inherit;font-size:16px;box-shadow:var(--shadow);-webkit-appearance:none;appearance:none;outline:none}
+.brand{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25;padding-left:2px}
+.brand-name{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.brand-sub{font-size:12px;color:var(--muted)}
+.theme{flex-shrink:0;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);cursor:pointer;transition:transform .2s cubic-bezier(.2,.9,.3,1.3)}
+.theme:active{transform:scale(.92)}
+.theme:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 88px) 16px 120px}
+.search-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.search{flex:1;min-width:0;height:48px;padding:0 18px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);font:inherit;font-size:16px;box-shadow:var(--shadow);-webkit-appearance:none;appearance:none;outline:none}
 .search::placeholder{color:var(--muted)}
 .search:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.sort{flex-shrink:0;width:46px;height:46px;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--accent);font:600 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:var(--shadow);cursor:pointer;transition:transform .2s cubic-bezier(.2,.9,.3,1.3)}
+.sort{flex-shrink:0;display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--accent);font:600 12px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:var(--shadow);cursor:pointer;transition:transform .2s cubic-bezier(.2,.9,.3,1.3)}
 .sort:active{transform:scale(.92)}
 .sort.bump{animation:bump .35s cubic-bezier(.2,.9,.3,1.3)}
 .sort:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @keyframes bump{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.meta{margin:0 6px 12px;font-size:13px;color:var(--muted)}
 .list{list-style:none;margin:0;padding:0}
-.list li+li{border-top:1px solid var(--sep);margin-left:18px}
-.list a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px 14px 0;color:var(--ink);transition:background-color .2s}
-.list li:first-child a{padding-left:18px}
-.list li:not(:first-child) a{padding-left:0}
-.list a:hover{background:rgba(255,255,255,.15)}
+.list li+li{border-top:1px solid var(--sep)}
+.list a{display:flex;align-items:center;gap:14px;padding:14px 18px;color:var(--ink);transition:background-color .2s}
+.list a:hover{background:rgba(255,255,255,.12)}
 .list a:active{opacity:.7}
 .list a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.info{display:flex;flex-direction:column;min-width:0}
-.name{font-size:17px;font-weight:500}
+.num{flex-shrink:0;width:22px;text-align:right;font-size:14px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.info{display:flex;flex-direction:column;min-width:0;flex:1}
+.name{font-size:17px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slug{font-size:13px;color:var(--muted)}
 .tag{flex-shrink:0;font-size:12px;font-weight:500;color:var(--muted);background:var(--code);padding:3px 9px;border-radius:999px}
 .empty{padding:18px;color:var(--muted)}
@@ -91,20 +104,27 @@ const LANDING_CSS = THEME + `
 .foot{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);text-align:center;font-size:12px;color:var(--muted)}
 `;
 
-// Script halaman utama: pencarian, tombol urutan bulat, dan toast.
+// Script halaman utama: pencarian, urutan, nomor, toast, dan tombol tema.
 const LANDING_JS = `
 const ITEMS = JSON.parse(document.getElementById("data").textContent);
 const MODES = [
-  { label: "A–Z", toast: "Urutan: A ke Z" },
-  { label: "Z–A", toast: "Urutan: Z ke A" },
-  { label: "Tipe", toast: "Urutan: per tipe file" }
+  { label: "A–Z", name: "A ke Z", toast: "Urutan: A ke Z" },
+  { label: "Z–A", name: "Z ke A", toast: "Urutan: Z ke A" },
+  { label: "Tipe", name: "per tipe file", toast: "Urutan: per tipe file" },
+  { label: "Besar", name: "terbesar dulu", toast: "Urutan: file terbesar dulu" }
 ];
-let mode = 0;
-let timer = null;
+const ICON_MOON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const ICON_SUN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+
+const root = document.documentElement;
 const input = document.getElementById("q");
 const btn = document.getElementById("sort");
 const list = document.getElementById("list");
+const meta = document.getElementById("meta");
 const toastEl = document.getElementById("toast");
+const themeBtn = document.getElementById("theme");
+let mode = 0;
+let timer = null;
 
 function esc(s) {
   return s.replace(/[&<>"']/g, function (c) {
@@ -112,13 +132,19 @@ function esc(s) {
   });
 }
 
+function fmt(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+  return (n / 1048576).toFixed(1) + " MB";
+}
+
 function sortItems(arr) {
   const copy = arr.slice();
-  if (mode === 0) copy.sort(function (a, b) { return a.title.localeCompare(b.title, "id"); });
+  const byTitle = function (a, b) { return a.title.localeCompare(b.title, "id"); };
+  if (mode === 0) copy.sort(byTitle);
   if (mode === 1) copy.sort(function (a, b) { return b.title.localeCompare(a.title, "id"); });
-  if (mode === 2) copy.sort(function (a, b) {
-    return a.type.localeCompare(b.type) || a.title.localeCompare(b.title, "id");
-  });
+  if (mode === 2) copy.sort(function (a, b) { return a.type.localeCompare(b.type) || byTitle(a, b); });
+  if (mode === 3) copy.sort(function (a, b) { return b.size - a.size || byTitle(a, b); });
   return copy;
 }
 
@@ -127,13 +153,16 @@ function render() {
   const rows = sortItems(ITEMS).filter(function (i) {
     return !term || i.title.toLowerCase().indexOf(term) !== -1 || i.slug.indexOf(term) !== -1;
   });
+  meta.textContent = rows.length + " file · Urut: " + MODES[mode].name;
   if (rows.length === 0) {
     list.innerHTML = '<li class="empty">' + (ITEMS.length ? "Tidak ada yang cocok." : "Belum ada file di folder files/.") + "</li>";
     return;
   }
-  list.innerHTML = rows.map(function (i) {
-    return '<li><a href="/' + esc(i.slug) + '"><span class="info"><span class="name">' + esc(i.title) +
-      '</span><span class="slug">/' + esc(i.slug) + '</span></span><span class="tag">' + esc(i.type) + "</span></a></li>";
+  list.innerHTML = rows.map(function (i, n) {
+    return '<li><a href="/' + esc(i.slug) + '"><span class="num">' + (n + 1) + '</span>' +
+      '<span class="info"><span class="name">' + esc(i.title) + '</span>' +
+      '<span class="slug">/' + esc(i.slug) + " · " + fmt(i.size) + "</span></span>" +
+      '<span class="tag">' + esc(i.type) + "</span></a></li>";
   }).join("");
 }
 
@@ -154,11 +183,33 @@ btn.addEventListener("click", function () {
   toast(MODES[mode].toast);
 });
 
+function isDark() {
+  const t = root.getAttribute("data-theme");
+  if (t) return t === "dark";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function paintTheme() {
+  themeBtn.innerHTML = isDark() ? ICON_SUN : ICON_MOON;
+  themeBtn.setAttribute("aria-label", isDark() ? "Ganti ke mode terang" : "Ganti ke mode gelap");
+}
+
+themeBtn.addEventListener("click", function () {
+  const next = isDark() ? "light" : "dark";
+  root.setAttribute("data-theme", next);
+  try { localStorage.setItem("lpnote-theme", next); } catch (e) {}
+  paintTheme();
+});
+
 input.addEventListener("input", render);
+paintTheme();
 render();
 `;
 
-function page(title, css, body) {
+// Dijalankan di <head> agar tema tersimpan langsung terpakai tanpa kedip.
+const THEME_BOOT = `<script>try{var t=localStorage.getItem("lpnote-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>`;
+
+function page(title, css, body, head = "") {
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -167,6 +218,7 @@ function page(title, css, body) {
 <title>${esc(title)}</title>
 <link rel="icon" href="/img/icon-512.png">
 <link rel="apple-touch-icon" href="/img/icon-512.png">
+${head}
 <style>${css}</style>
 </head>
 <body>${body}
@@ -190,17 +242,27 @@ function viewerPage(base, file, md) {
 }
 
 function landingPage(items) {
-  const data = items.map((i) => ({ title: toTitle(i.base), slug: i.base, type: i.ext.slice(1) }));
+  const data = items.map((i) => ({
+    title: toTitle(i.base),
+    slug: i.base,
+    type: i.ext.slice(1),
+    size: i.size,
+  }));
   return page("LP Note", LANDING_CSS, `
 <header class="topbar glass">
   <img class="logo" src="/img/icon-512.png" alt="" width="36" height="36">
-  <span class="brand-name">LP Note</span>
+  <div class="brand">
+    <span class="brand-name">LP Note</span>
+    <span class="brand-sub">Catatan &amp; alat kecil</span>
+  </div>
+  <button id="theme" class="theme" type="button" aria-label="Ganti tema"></button>
 </header>
 <main class="wrap">
   <div class="search-row">
     <input id="q" class="search" type="search" placeholder="Cari file" aria-label="Cari file" autocomplete="off">
     <button id="sort" class="sort" type="button" aria-label="Ubah urutan">A–Z</button>
   </div>
+  <p id="meta" class="meta"></p>
   <section class="glass">
     <ul class="list" id="list"></ul>
   </section>
@@ -208,7 +270,7 @@ function landingPage(items) {
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <footer class="foot">Powered by LP Tech</footer>
 <script type="application/json" id="data">${json(data)}</script>
-<script>${LANDING_JS}</script>`);
+<script>${LANDING_JS}</script>`, THEME_BOOT);
 }
 
 // 1. Kumpulkan dan periksa file
@@ -217,7 +279,8 @@ const seen = new Map();
 
 for (const file of fs.readdirSync(SRC).sort()) {
   if (file.startsWith(".")) continue;
-  if (!fs.statSync(path.join(SRC, file)).isFile()) continue;
+  const full = path.join(SRC, file);
+  if (!fs.statSync(full).isFile()) continue;
 
   const ext = path.extname(file).toLowerCase();
   const base = path.basename(file, path.extname(file));
@@ -237,7 +300,7 @@ for (const file of fs.readdirSync(SRC).sort()) {
     fail(`"${file}" bentrok dengan "${seen.get(base)}". Pakai salah satu nama saja.`);
   }
   seen.set(base, file);
-  items.push({ file, base, ext });
+  items.push({ file, base, ext, size: fs.statSync(full).size });
 }
 
 // 2. Bangun ulang dist/
