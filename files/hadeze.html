@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9e4f5">
+<title>Berkas Arsip</title>
+<style>
+:root{
+  --ink:#1d1d1f;--sub:#6e6e73;--tint:#007aff;--tint2:#5e5ce6;
+  --kaca:rgba(255,255,255,.42);--kaca-tepi:rgba(255,255,255,.7);
+  --kolom:rgba(255,255,255,.55);--shadow:0 18px 40px rgba(60,40,100,.18);
+  --bg1:#ffd6e7;--bg2:#cfe3ff;--bg3:#d9f7e8;--bg4:#e8dcff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#f5f5f7;--sub:#a1a1a6;--tint:#0a84ff;--tint2:#7d7aff;
+    --kaca:rgba(40,40,48,.45);--kaca-tepi:rgba(255,255,255,.14);
+    --kolom:rgba(255,255,255,.08);--shadow:0 18px 40px rgba(0,0,0,.45);
+    --bg1:#3b1f3a;--bg2:#1c2b4a;--bg3:#1a3b33;--bg4:#2a1f4a;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+  padding:20px;padding-top:calc(20px + env(safe-area-inset-top,0px));
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  color:var(--ink);background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 45%,var(--bg3) 75%,var(--bg4) 100%);
+  background-attachment:fixed;overflow-x:hidden;-webkit-font-smoothing:antialiased;line-height:1.45;
+}
+
+/* sorotan kaca di latar, statis agar ringan */
+body::before{
+  content:"";position:fixed;inset:-10%;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.55) 0,transparent 28%),radial-gradient(circle at 85% 80%,rgba(255,255,255,.35) 0,transparent 24%);
+}
+
+.layar{position:relative;z-index:1;width:100%;max-width:400px}
+
+/* kartu kaca */
+.box{
+  background:var(--kaca);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--kaca-tepi);border-radius:32px;padding:28px 24px;text-align:center;
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.6);
+}
+.box.masuk{animation:masuk .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes masuk{from{transform:translateY(22px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.box.keluar{transition:transform .45s ease-in,opacity .45s;transform:translateY(-20px) scale(.97);opacity:0}
+
+.kode{font-size:.72rem;font-weight:600;color:var(--sub);letter-spacing:.04em;margin:0 0 6px;text-transform:uppercase}
+h1{font-size:1.45rem;font-weight:700;margin:0 0 6px;letter-spacing:-.02em}
+p{color:var(--sub);margin:8px 0;font-size:.95rem}
+.ikon-kunci{font-size:2.8rem;display:inline-block;margin-bottom:4px}
+.ikon-kunci.goyang{animation:goyang .45s}
+.ikon-kunci.buka{animation:buka .7s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes goyang{20%,60%{transform:rotate(-10deg)}40%,80%{transform:rotate(10deg)}}
+@keyframes buka{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+.goyangkotak{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+.row{display:flex;gap:10px;margin-top:16px}
+input,select{
+  flex:1;min-width:0;padding:14px 16px;font:inherit;font-size:1rem;color:var(--ink);
+  border-radius:16px;border:1px solid var(--kaca-tepi);background:var(--kolom);
+  -webkit-appearance:none;appearance:none;
+}
+input::placeholder{color:var(--sub)}
+input:focus,select:focus{outline:none;box-shadow:0 0 0 4px rgba(0,122,255,.25)}
+
+/* tombol gaya iOS */
+button{
+  width:100%;padding:15px;margin-top:14px;font:inherit;font-size:1.02rem;font-weight:600;
+  border:0;border-radius:18px;background:var(--tint);color:#fff;cursor:pointer;
+  box-shadow:0 6px 16px rgba(0,122,255,.3);transition:transform .15s,filter .15s;
+}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid rgba(0,122,255,.5);outline-offset:3px}
+button.ghost{background:var(--kolom);color:var(--tint);border:1px solid var(--kaca-tepi);box-shadow:none;backdrop-filter:none}
+button.ghost.terkunci{opacity:.4;cursor:not-allowed}
+.msg{min-height:1.3em;margin-top:12px;font-size:.92rem;color:#ff3b30;font-weight:500}
+
+/* tebakan */
+.progres{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
+.titik{width:30px;height:6px;border-radius:3px;background:rgba(120,120,128,.25)}
+.titik.on{background:var(--tint)}
+.titik.lulus{background:#34c759}
+.tebak{font-size:1.08rem;color:var(--ink);text-align:left;min-height:6.5em;line-height:1.5}
+.kursor::after{content:"|";margin-left:2px;color:var(--tint)}
+
+/* kartu ucapan */
+.kue{font-size:4.2rem;display:inline-block;cursor:pointer;user-select:none;animation:melompat 2.6s ease-in-out infinite}
+@keyframes melompat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.lilin{display:flex;justify-content:center;gap:22px;margin:-8px 0 4px;height:34px}
+.sumbu{position:relative;width:8px;height:22px;background:#fff;border-radius:3px;align-self:flex-end;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.api{position:absolute;left:50%;top:-18px;width:12px;height:18px;margin-left:-6px;background:radial-gradient(circle at 50% 70%,#fff8b0 0,#ffb020 45%,#ff6a2a 100%);border-radius:50% 50% 40% 40%;animation:kobar .6s ease-in-out infinite alternate}
+.api.mati{opacity:0;transition:opacity .3s}
+@keyframes kobar{from{transform:scale(1)}to{transform:scale(.9,1.1)}}
+.judul{font-size:1.75rem;font-weight:700;color:var(--tint);margin:8px 0 2px;line-height:1.2;letter-spacing:-.02em}
+.judul span{display:inline-block;opacity:0;animation:jatuhhuruf .4s ease-out forwards}
+@keyframes jatuhhuruf{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tgl{color:var(--sub);font-weight:500;margin:0 0 16px}
+.pesan{color:var(--ink);font-size:1rem;text-align:left;opacity:0;transition:opacity .5s;margin:12px 0}
+.pesan.tampil{opacity:1}
+.petunjuk{font-size:.8rem;color:var(--sub);margin-top:16px}
+
+/* balon */
+.balon{position:fixed;bottom:-70px;font-size:30px;z-index:0;pointer-events:none;animation:naik linear infinite;will-change:transform;opacity:.9}
+@keyframes naik{from{transform:translateY(0)}to{transform:translateY(-115vh)}}
+
+/* confetti */
+.konfeti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.konfeti span{position:absolute;top:-30px;font-size:20px;will-change:transform;animation:jatuh linear forwards}
+@keyframes jatuh{to{transform:translate(var(--dx),115vh) rotate(var(--rot))}}
+.ledakan span{left:50%;top:45%;animation:meledak 1s ease-out forwards}
+@keyframes meledak{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot));opacity:0}}
+
+/* toast kaca */
+.toast{
+  position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));
+  transform:translate(-50%,24px);opacity:0;z-index:9;pointer-events:none;white-space:nowrap;
+  padding:12px 20px;border-radius:999px;font-size:.92rem;font-weight:500;color:var(--ink);
+  background:var(--kaca);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid var(--kaca-tepi);box-shadow:var(--shadow);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s;
+}
+.toast.tampil{transform:translate(-50%,0);opacity:1}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .balon,.konfeti{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<div id="balon-wadah"></div>
+
+<div class="layar">
+
+  <!-- Layar 1 -->
+  <div class="box masuk" id="kunci">
+    <p class="kode">ARSIP-04 · Akses terbatas</p>
+    <div class="ikon-kunci" id="ikonKunci">🔒</div>
+    <h1>Berkas Dokumen Pribadi</h1>
+    <p>Masukkan tanggal dan bulan lahir pemilik berkas untuk verifikasi.</p>
+    <div class="row">
+      <input id="tgl" type="number" inputmode="numeric" min="1" max="31" placeholder="Tanggal">
+      <select id="bln"></select>
+    </div>
+    <button id="btnBuka">Verifikasi</button>
+    <div class="msg" id="pesanKunci"></div>
+  </div>
+
+  <!-- Layar 2 -->
+  <div class="box" id="tebakan" hidden>
+    <div class="progres" id="progres"></div>
+    <div class="tebak" id="soal"></div>
+    <div class="row">
+      <input id="jawab" type="text" placeholder="Jawabanmu" autocomplete="off">
+    </div>
+    <button id="btnJawab">Jawab</button>
+    <button id="btnMenyerah" class="ghost terkunci" aria-disabled="true">Menyerah</button>
+    <div class="msg" id="pesanTebak"></div>
+    <button id="btnLanjut" hidden>Lanjut</button>
+  </div>
+
+  <!-- Layar 3 -->
+  <div class="box" id="kartu" hidden>
+    <div class="kue" id="kue" title="Tiup lilinnya!">🎂</div>
+    <div class="lilin" id="lilin"></div>
+    <div class="judul" id="judul"></div>
+    <p class="tgl">22 November</p>
+    <p class="pesan" id="p1">Semoga tahun ini penuh tawa, kue yang enak, dan hal-hal baik yang kamu tunggu-tunggu datang tepat waktu.</p>
+    <p class="pesan" id="p2">Umurmu bertambah, tapi kamu tetap yang paling seru di grup mana pun. Jangan kebanyakan begadang ya 😄</p>
+    <p class="pesan" id="p3" style="margin-top:14px">Dari orang yang berhasil menebak tanggal lahirmu 🎈</p>
+    <div class="petunjuk" id="petunjuk">Ketuk kuenya untuk meniup lilin</div>
+  </div>
+
+</div>
+
+<div class="konfeti" id="konfeti" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const TGL_LAHIR=22, BLN_LAHIR=10; // indeks 10 = November
+const NAMA="Zennnn";
+
+const TEBAKAN=[
+  {q:"Aku punya kota tapi tidak punya rumah, punya hutan tapi tidak punya pohon, dan punya air tapi tidak punya ikan. Aku apa?",
+   jawaban:["peta"],
+   bocoran:"Peta 🗺️. Kamu pasti sempat mikir yang lain dulu, kan?"},
+  {q:"Aku selalu naik, tapi tidak pernah turun. Makin tua aku, makin sering dirayakan. Aku apa?",
+   jawaban:["umur","usia"],
+   bocoran:"Umur 🎂. Dan kamu baru saja bertambah satu."},
+  {q:"Makin banyak yang kamu ambil, makin besar aku jadinya. Aku apa?",
+   jawaban:["lubang"],
+   bocoran:"Lubang 🕳️. Tenang, tidak ada yang dipotong dari ulang tahunmu."}
+];
+const PESAN_SALAH=["Hmm, belum tepat 😅","Pikir lagi, jangan terlalu serius 🤔","Ayo, sedikit lagi... atau mau menyerah? 😜"];
+const MIN_SALAH_MENYERAH=3;
+
+const $=id=>document.getElementById(id);
+const bersih=s=>s.trim().toLowerCase();
+const acak=(a,b)=>a+Math.random()*(b-a);
+const tunggu=ms=>new Promise(r=>setTimeout(r,ms));
+
+let timerToast=null;
+function toast(teks){
+  const t=$("toast");
+  t.textContent=teks;
+  t.classList.add("tampil");
+  clearTimeout(timerToast);
+  timerToast=setTimeout(()=>t.classList.remove("tampil"),2200);
+}
+
+async function ganti(dariId,keId){
+  const dari=$(dariId);
+  dari.classList.add("keluar");
+  await tunggu(450);
+  dari.hidden=true;dari.classList.remove("keluar","masuk");
+  const ke=$(keId);
+  ke.hidden=false;ke.classList.add("masuk");
+}
+
+BULAN.forEach((b,i)=>{const o=document.createElement("option");o.value=i;o.textContent=b;$("bln").appendChild(o);});
+
+// balon ringan
+(function(){
+  const w=$("balon-wadah");const em=["🎈","🎉","🎈","✨"];
+  em.forEach((e,i)=>{
+    const s=document.createElement("span");
+    s.className="balon";s.textContent=e;
+    s.style.left=(15+i*22)+"%";
+    s.style.animationDuration=(18+i*3)+"s";
+    s.style.animationDelay=(-i*5)+"s";
+    w.appendChild(s);
+  });
+})();
+
+// ===== layar 1 =====
+$("btnBuka").onclick=async()=>{
+  const t=parseInt($("tgl").value,10), b=parseInt($("bln").value,10);
+  const ikon=$("ikonKunci");
+  if(t===TGL_LAHIR && b===BLN_LAHIR){
+    ikon.textContent="🔓";ikon.classList.add("buka");
+    await tunggu(600);
+    await ganti("kunci","tebakan");
+    mulaiSoal();
+  }else{
+    $("pesanKunci").textContent="Data tidak cocok. Coba periksa lagi.";
+    ikon.classList.remove("goyang");void ikon.offsetWidth;ikon.classList.add("goyang");
+  }
+};
+
+// ===== layar 2 =====
+let cur=0, salah=0, sesi=0;
+
+function buatProgres(){
+  const w=$("progres");w.innerHTML="";
+  TEBAKAN.forEach((_,i)=>{
+    const t=document.createElement("div");
+    t.className="titik"+(i<cur?" lulus":i===cur?" on":"");
+    w.appendChild(t);
+  });
+}
+
+async function ketikTeks(el,teks,id){
+  el.textContent="";el.classList.add("kursor");
+  let isi="";
+  for(let i=0;i<teks.length;i++){
+    if(sesi!==id) return;
+    isi+=teks[i];
+    if(i%2===1||i===teks.length-1) el.textContent=isi;
+    await tunggu(25);
+  }
+  el.classList.remove("kursor");
+}
+
+function setMenyerah(siap){
+  const b=$("btnMenyerah");
+  b.hidden=false;
+  b.classList.toggle("terkunci",!siap);
+  b.setAttribute("aria-disabled",String(!siap));
+}
+
+async function mulaiSoal(){
+  salah=0;
+  const id=++sesi;
+  buatProgres();
+  $("jawab").value="";$("jawab").disabled=false;
+  $("pesanTebak").textContent="";
+  $("btnJawab").hidden=false;
+  setMenyerah(false);
+  $("btnLanjut").hidden=true;
+  await ketikTeks($("soal"),TEBAKAN[cur].q,id);
+  if(sesi===id) $("jawab").focus();
+}
+
+function pesanBaru(teks){
+  $("pesanTebak").textContent=teks;
+}
+
+function confetti(jenis){
+  const w=$("konfeti");w.hidden=false;w.innerHTML="";
+  w.className="konfeti"+(jenis==="ledak"?" ledakan":"");
+  const emoji=["🎉","🎈","🎂","✨","⭐"];
+  const n=jenis==="ledak"?16:24;
+  for(let i=0;i<n;i++){
+    const s=document.createElement("span");
+    s.textContent=emoji[i%emoji.length];
+    if(jenis==="ledak"){
+      const sudut=acak(0,Math.PI*2),jarak=acak(100,230);
+      s.style.setProperty("--dx",(Math.cos(sudut)*jarak)+"px");
+      s.style.setProperty("--dy",(Math.sin(sudut)*jarak)+"px");
+      s.style.setProperty("--rot",acak(-300,300)+"deg");
+    }else{
+      s.style.left=acak(0,100)+"%";
+      s.style.setProperty("--dx",acak(-60,60)+"px");
+      s.style.setProperty("--rot",acak(-500,500)+"deg");
+      s.style.animationDuration=acak(3,4.5)+"s";
+      s.style.animationDelay=acak(0,1)+"s";
+    }
+    w.appendChild(s);
+  }
+  setTimeout(()=>{w.hidden=true;w.innerHTML="";},jenis==="ledak"?1100:4600);
+}
+
+$("btnJawab").onclick=()=>{
+  const v=bersih($("jawab").value);
+  if(!v) return;
+  if(TEBAKAN[cur].jawaban.includes(v)){
+    sesi++;
+    pesanBaru("Benar! 🎉");
+    confetti("hujan");
+    $("btnJawab").hidden=true;
+    setMenyerah(false);
+    $("jawab").disabled=true;
+    setTimeout(lanjutkan,900);
+  }else{
+    salah++;
+    pesanBaru(PESAN_SALAH[Math.min(salah-1,2)]);
+    const k=$("tebakan");k.classList.remove("goyangkotak");void k.offsetWidth;k.classList.add("goyangkotak");
+    setMenyerah(salah>=MIN_SALAH_MENYERAH);
+    $("jawab").value="";
+  }
+};
+$("jawab").addEventListener("keydown",e=>{if(e.key==="Enter")$("btnJawab").click();});
+
+$("btnMenyerah").onclick=()=>{
+  if(salah<MIN_SALAH_MENYERAH){
+    toast("Coba jawab minimal "+MIN_SALAH_MENYERAH+"x dulu ya 😉");
+    return;
+  }
+  sesi++;
+  pesanBaru("Jawabannya: "+TEBAKAN[cur].bocoran);
+  $("btnJawab").hidden=true;
+  $("btnMenyerah").hidden=true;
+  $("jawab").disabled=true;
+  $("btnLanjut").hidden=false;
+};
+$("btnLanjut").onclick=lanjutkan;
+
+async function lanjutkan(){
+  cur++;
+  if(cur<TEBAKAN.length){
+    await tunggu(250);
+    mulaiSoal();
+  }else{
+    await ganti("tebakan","kartu");
+    mulaiKartu();
+  }
+}
+
+// ===== layar 3 =====
+function bikinLilin(){
+  const w=$("lilin");w.innerHTML="";
+  for(let i=0;i<3;i++){
+    const s=document.createElement("div");s.className="sumbu";
+    const a=document.createElement("div");a.className="api";
+    s.appendChild(a);w.appendChild(s);
+  }
+}
+
+async function mulaiKartu(){
+  bikinLilin();
+  const judul=$("judul");
+  judul.innerHTML="";
+  let i=0;
+  const tulis=teks=>[...teks].forEach(ch=>{
+    const s=document.createElement("span");
+    s.textContent=ch===" "?"\u00a0":ch;
+    s.style.animationDelay=(i++*0.035)+"s";
+    judul.appendChild(s);
+  });
+  tulis("Selamat Ulang Tahun");
+  judul.appendChild(document.createElement("br"));
+  tulis(NAMA+"!");
+  await tunggu(800);
+  ["p1","p2","p3"].forEach((id,i)=>setTimeout(()=>$(id).classList.add("tampil"),i*500));
+  confetti("hujan");
+}
+
+let lilinMati=false;
+$("kue").onclick=()=>{
+  if(lilinMati) return;
+  lilinMati=true;
+  document.querySelectorAll(".api").forEach((a,i)=>setTimeout(()=>a.classList.add("mati"),i*150));
+  setTimeout(()=>{
+    $("petunjuk").textContent="Permintaan dikabulkan ✨";
+    confetti("ledak");
+  },500);
+};
+</script>
+</body>
+</html>
