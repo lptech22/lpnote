@@ -81,6 +81,8 @@ button:focus-visible{outline:3px solid rgba(0,122,255,.5);outline-offset:3px}
 button.ghost{background:var(--kolom);color:var(--tint);border:1px solid var(--kaca-tepi);box-shadow:none;backdrop-filter:none}
 button.ghost.terkunci{opacity:.4;cursor:not-allowed}
 .msg{min-height:1.3em;margin-top:12px;font-size:.92rem;color:#ff3b30;font-weight:500}
+.msg.benar{color:#34c759}
+.msg.salah{color:#ff3b30}
 
 /* tebakan */
 .progres{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
@@ -116,6 +118,9 @@ button.ghost.terkunci{opacity:.4;cursor:not-allowed}
 @keyframes jatuh{to{transform:translate(var(--dx),115vh) rotate(var(--rot))}}
 .ledakan span{left:50%;top:45%;animation:meledak 1s ease-out forwards}
 @keyframes meledak{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot));opacity:0}}
+
+/* tombol musik */
+.musik-btn{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:auto;margin:0;padding:9px 14px;border-radius:999px;font-size:1.05rem;line-height:1;background:var(--kaca);color:var(--ink);border:1px solid var(--kaca-tepi);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);z-index:9}
 
 /* toast kaca */
 .toast{
@@ -183,6 +188,8 @@ button.ghost.terkunci{opacity:.4;cursor:not-allowed}
 
 <div class="konfeti" id="konfeti" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button id="tombolMusik" class="musik-btn" aria-label="Putar atau jeda musik">🎵</button>
+<audio id="musik" src="https://dn721807.ca.archive.org/0/items/jamrud-selamat-ulang-tahun-lirik/Jamrud%20-%20Selamat%20Ulang%20Tahun%20%28Lirik%29.mp3" preload="auto" loop onerror="toast('File musik gagal dimuat. Cek koneksi internet.')"></audio>
 
 <script>
 const BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
@@ -217,6 +224,12 @@ function toast(teks){
   timerToast=setTimeout(()=>t.classList.remove("tampil"),2200);
 }
 
+function playMusik(){
+  const m=$("musik");
+  m.play().then(()=>{$("tombolMusik").textContent="🔊";})
+  .catch(e=>toast("Musik belum bisa diputar ("+e.name+"). Ketuk 🎵 di pojok kanan atas."));
+}
+
 async function ganti(dariId,keId){
   const dari=$(dariId);
   dari.classList.add("keluar");
@@ -246,6 +259,7 @@ $("btnBuka").onclick=async()=>{
   const t=parseInt($("tgl").value,10), b=parseInt($("bln").value,10);
   const ikon=$("ikonKunci");
   if(t===TGL_LAHIR && b===BLN_LAHIR){
+    playMusik();
     ikon.textContent="🔓";ikon.classList.add("buka");
     await tunggu(600);
     await ganti("kunci","tebakan");
@@ -255,6 +269,18 @@ $("btnBuka").onclick=async()=>{
     ikon.classList.remove("goyang");void ikon.offsetWidth;ikon.classList.add("goyang");
   }
 };
+
+// musik ikut berhenti saat tab disembunyikan dan lanjut saat dibuka lagi
+let musikSedangMain=false;
+document.addEventListener("visibilitychange",()=>{
+  const m=$("musik");
+  if(document.hidden){
+    musikSedangMain=!m.paused;
+    m.pause();
+  }else if(musikSedangMain){
+    m.play().catch(()=>{});
+  }
+});
 
 // ===== layar 2 =====
 let cur=0, salah=0, sesi=0;
@@ -300,8 +326,11 @@ async function mulaiSoal(){
   if(sesi===id) $("jawab").focus();
 }
 
-function pesanBaru(teks){
-  $("pesanTebak").textContent=teks;
+function pesanBaru(teks,jenis){
+  const m=$("pesanTebak");
+  m.textContent=teks;
+  m.classList.remove("benar","salah");
+  if(jenis) m.classList.add(jenis);
 }
 
 function confetti(jenis){
@@ -334,7 +363,7 @@ $("btnJawab").onclick=()=>{
   if(!v) return;
   if(TEBAKAN[cur].jawaban.includes(v)){
     sesi++;
-    pesanBaru("Benar! 🎉");
+    pesanBaru("Benar! 🎉","benar");
     confetti("hujan");
     $("btnJawab").hidden=true;
     setMenyerah(false);
@@ -342,7 +371,7 @@ $("btnJawab").onclick=()=>{
     setTimeout(lanjutkan,900);
   }else{
     salah++;
-    pesanBaru(PESAN_SALAH[Math.min(salah-1,2)]);
+    pesanBaru(PESAN_SALAH[Math.min(salah-1,2)],"salah");
     const k=$("tebakan");k.classList.remove("goyangkotak");void k.offsetWidth;k.classList.add("goyangkotak");
     setMenyerah(salah>=MIN_SALAH_MENYERAH);
     $("jawab").value="";
@@ -363,6 +392,12 @@ $("btnMenyerah").onclick=()=>{
   $("btnLanjut").hidden=false;
 };
 $("btnLanjut").onclick=lanjutkan;
+
+$("tombolMusik").onclick=()=>{
+  const m=$("musik");
+  if(m.paused){ playMusik(); }
+  else { m.pause(); $("tombolMusik").textContent="🎵"; }
+};
 
 async function lanjutkan(){
   cur++;
