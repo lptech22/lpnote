@@ -188,7 +188,7 @@ button.ghost.terkunci{opacity:.4;cursor:not-allowed}
 
 <div class="konfeti" id="konfeti" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<button id="tombolMusik" class="musik-btn" aria-label="Putar atau jeda musik">🎵</button>
+<button id="tombolMusik" class="musik-btn" hidden aria-label="Putar atau jeda musik">🎵</button>
 <audio id="musik" src="https://dn721807.ca.archive.org/0/items/jamrud-selamat-ulang-tahun-lirik/Jamrud%20-%20Selamat%20Ulang%20Tahun%20%28Lirik%29.mp3" preload="auto" loop onerror="toast('File musik gagal dimuat. Cek koneksi internet.')"></audio>
 
 <script>
@@ -230,6 +230,13 @@ function playMusik(){
   .catch(e=>toast("Musik belum bisa diputar ("+e.name+"). Ketuk 🎵 di pojok kanan atas."));
 }
 
+// tombol musik hanya muncul setelah kunci terbuka dan musik siap diputar
+let kunciTerbuka=false, musikSiap=$("musik").readyState>=3;
+function updateTombolMusik(){
+  $("tombolMusik").hidden=!(kunciTerbuka&&musikSiap);
+}
+$("musik").addEventListener("canplay",()=>{musikSiap=true;updateTombolMusik();});
+
 async function ganti(dariId,keId){
   const dari=$(dariId);
   dari.classList.add("keluar");
@@ -259,6 +266,8 @@ $("btnBuka").onclick=async()=>{
   const t=parseInt($("tgl").value,10), b=parseInt($("bln").value,10);
   const ikon=$("ikonKunci");
   if(t===TGL_LAHIR && b===BLN_LAHIR){
+    kunciTerbuka=true;
+    updateTombolMusik();
     playMusik();
     ikon.textContent="🔓";ikon.classList.add("buka");
     await tunggu(600);
