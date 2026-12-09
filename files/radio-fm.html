@@ -316,8 +316,8 @@ footer a{color:#a8925f}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="ipwa" id="ipwa" hidden>
-  <div class="ipwa-t"><b>Pasang LP Radio</b><span>Buka langsung dari layar utama</span></div>
-  <div class="ipwa-b"><button id="ipwaNo">Nanti</button><button id="ipwaYes">Pasang</button></div>
+  <div class="ipwa-t"><b>Install LP Radio</b><span>Buka langsung dari layar utama</span></div>
+  <div class="ipwa-b"><button id="ipwaNo">Nanti</button><button id="ipwaYes">Install</button></div>
 </div>
 
 <script>
@@ -991,14 +991,18 @@ if('serviceWorker' in navigator){
     else if(m.cmd==='stop') setPower(false);
   });
 }
-var deferredPwa=null, ipwa=$('ipwa'), pwaTimer=null;
+var deferredPwa=null, ipwa=$('ipwa'), pwaTimer=null, pwaHideT=null, pwaDone=false;
 var installed=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
-function hidePwa(){ ipwa.hidden=true; }
+function hidePwa(){ ipwa.hidden=true; clearTimeout(pwaHideT); }
 function maybeShowPwa(){
-  if(!deferredPwa||installed||donasiOpen||!ipwa.hidden||pwaTimer) return;
+  if(!deferredPwa||installed||donasiOpen||pwaDone||pwaTimer) return;
   pwaTimer=setTimeout(function(){
     pwaTimer=null;
-    if(deferredPwa&&!installed&&!donasiOpen) ipwa.hidden=false;
+    if(deferredPwa&&!installed&&!donasiOpen){
+      pwaDone=true;
+      ipwa.hidden=false;
+      pwaHideT=setTimeout(hidePwa,3000);
+    }
   },3000);
 }
 window.addEventListener('beforeinstallprompt',function(e){
