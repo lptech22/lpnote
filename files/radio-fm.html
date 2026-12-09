@@ -173,6 +173,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   flex:1;min-width:0;padding:8px 12px;border-radius:999px;border:1px solid #5d3b22;background:#150d07;color:var(--ink);font-size:14px;outline:none;
 }
 #search:focus{border-color:var(--brass)}
+.fstat{flex:none;font-size:12px;color:#9c8a68;margin:-4px 4px 8px}
 .list{list-style:none;margin:0;padding:0 0 12px;display:grid;align-content:start;gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .item{
   display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;cursor:pointer;
@@ -230,6 +231,7 @@ footer a{color:#a8925f}
     <input id="search" type="search" placeholder="Cari stasiun…" autocomplete="off">
     <button class="tab active" id="filterBtn">Filter</button>
   </div>
+  <div class="fstat" id="fstat"></div>
   <ul class="list" id="list"></ul>
 
   <footer>by lptech v1.1.0</footer>
@@ -462,6 +464,7 @@ function setPower(v){
 }
 powerBtn.addEventListener('click',function(){
   if(!loaded&&!loadFailed) return;
+  if(on&&state==='paused'){ mediaPlay(); return; }
   setPower(!on);
 });
 
@@ -485,19 +488,33 @@ function selectStation(i){
 }
 if('mediaSession' in navigator){
   try{
-    navigator.mediaSession.setActionHandler('play',function(){setPower(true)});
-    navigator.mediaSession.setActionHandler('pause',function(){setPower(false)});
+    navigator.mediaSession.setActionHandler('play',mediaPlay);
+    navigator.mediaSession.setActionHandler('pause',mediaPause);
     navigator.mediaSession.setActionHandler('nexttrack',function(){step(1)});
     navigator.mediaSession.setActionHandler('previoustrack',function(){step(-1)});
     navigator.mediaSession.setActionHandler('stop',function(){setPower(false)});
   }catch(_){}
 }
 
+/* ---------- Jeda & lanjut (tanpa mematikan notifikasi) ---------- */
+function mediaPause(){
+  if(!on) return;
+  clearTimeout(connT);
+  audio.pause();
+  state='paused';
+  updateUI();
+}
+function mediaPlay(){
+  if(!on){ setPower(true); return; }
+  var idx=lockedIdx>=0?lockedIdx:direct;
+  if(idx>=0) play(idx); else setPower(true);
+}
+
 /* ---------- UI ---------- */
 function updateUI(){
   radioEl.classList.toggle('on',on);
   if(!loaded&&!loadFailed){ if(!powerBtn.querySelector('.spin')) powerBtn.innerHTML='<span class="spin"></span>'; }
-  else { powerBtn.textContent=on?'■':'▶'; }
+  else { powerBtn.textContent=(on&&state!=='paused')?'■':'▶'; }
   var s=lockedIdx>=0?stations[lockedIdx]:(direct>=0?stations[direct]:null);
   nameEl.textContent=s?s.name:(on&&loaded?'— Mencari sinyal —':'\u00a0');
   var st;
@@ -508,6 +525,7 @@ function updateUI(){
   else if(!s) st='Geser dial sampai ketemu stasiun.';
   else if(state==='connecting') st='Menyambung…';
   else if(state==='playing') st='Mengudara'+(s.bitrate?' · '+s.bitrate+' kbps':'')+(s.codec?' '+s.codec:'');
+  else if(state==='paused') st='Dijeda. Tekan ▶ untuk lanjut.';
   else if(state==='error') st='Siaran tidak bisa diputar. Coba stasiun lain.';
   else st='';
   statusEl.textContent=st;
@@ -580,6 +598,7 @@ function renderList(){
     li.addEventListener('click',function(){selectStation(i)});
     listEl.appendChild(li);
   });
+  $('fstat').textContent='Filter: '+filter.label+' · '+n+' stasiun';
   if(!n){
     var e=document.createElement('li');e.className='empty';
     e.textContent=filter.type==='fav'&&!q?'Belum ada favorit. Ketuk ☆ pada stasiun.':'Stasiun tidak ditemukan.';
