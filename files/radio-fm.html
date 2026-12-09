@@ -183,6 +183,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .dbtns{display:flex;gap:10px;justify-content:center;margin-top:20px}
 .dbtn{flex:1;max-width:160px;padding:11px 14px;border-radius:999px;border:1px solid #5d3b22;background:#1c120a;color:#c8b48a;font-size:14px;cursor:pointer;text-align:center;text-decoration:none}
 .dbtn.primary{background:var(--brass);color:#2a1a07;border-color:var(--brass);font-weight:600}
+.donate-link{display:inline-block;margin-left:6px;padding:3px 12px;border-radius:999px;border:1px solid #5d3b22;color:var(--amber);font-weight:600;text-decoration:none}
+.donate-link:active{opacity:.7}
 /* Daftar */
 .tabs{display:flex;gap:8px;margin:16px 0 10px;flex:none}
 .tab{
@@ -271,7 +273,7 @@ footer a{color:#a8925f}
   <div class="fstat" id="fstat"></div>
   <ul class="list" id="list"></ul>
 
-  <footer>by lptech v1.2.0</footer>
+  <footer>by lptech v1.2.0 <a id="donateLink" class="donate-link" href="https://lpnote.web.app/donasi" target="_blank" rel="noopener">Donasi</a></footer>
 </div>
 
 <div class="modal" id="dModal" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
@@ -337,7 +339,8 @@ var favs=new Set(lsGet('rfm_favs',[])), tab='all', vol=1;
 var winW=dial.clientWidth||320, tuneT=null, connT=null, animId=0;
 var fadeMul=1, buffering=false, direct=-1;
 var lastPb='', lastMetaId='';
-var NOTIF_MODE='media'; /* 'web' = notifikasi silent, 'media' = notifikasi media Chrome */ /* pengali volume saat fade timer */
+var NOTIF_MODE='media';
+var SHOW_DONASI=true; /* false = popup donasi tidak pernah muncul */ /* 'web' = notifikasi silent, 'media' = notifikasi media Chrome */ /* pengali volume saat fade timer */
 var scanning=false, scanId=0; /* mode cari stasiun otomatis */
 
 var audio=new Audio(); audio.preload='none'; audio.volume=vol;
@@ -988,11 +991,18 @@ if('serviceWorker' in navigator){
     else if(m.cmd==='stop') setPower(false);
   });
 }
-var deferredPwa=null, pwaSeen=lsGet('rfm_pwa_seen',false), ipwa=$('ipwa');
-function hidePwa(){ ipwa.hidden=true; lsSet('rfm_pwa_seen',true); }
+var deferredPwa=null, ipwa=$('ipwa'), pwaTimer=null;
+var installed=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+function hidePwa(){ ipwa.hidden=true; }
+function maybeShowPwa(){
+  if(!deferredPwa||installed||donasiOpen||!ipwa.hidden||pwaTimer) return;
+  pwaTimer=setTimeout(function(){
+    pwaTimer=null;
+    if(deferredPwa&&!installed&&!donasiOpen) ipwa.hidden=false;
+  },3000);
+}
 window.addEventListener('beforeinstallprompt',function(e){
-  e.preventDefault(); deferredPwa=e;
-  if(!pwaSeen) ipwa.hidden=false;
+  e.preventDefault(); deferredPwa=e; maybeShowPwa();
 });
 $('ipwaNo').addEventListener('click',hidePwa);
 $('ipwaYes').addEventListener('click',function(){
@@ -1000,11 +1010,18 @@ $('ipwaYes').addEventListener('click',function(){
   deferredPwa.prompt();
   deferredPwa.userChoice.then(function(){ deferredPwa=null; hidePwa(); });
 });
-window.addEventListener('appinstalled',hidePwa);
+window.addEventListener('appinstalled',function(){ installed=true; hidePwa(); });
 
 var dModal=$('dModal');
-function closeDonasi(){ dModal.hidden=true; }
-dModal.hidden=false;
+var donasiOpen=false;
+function closeDonasi(){ dModal.hidden=true; donasiOpen=false; maybeShowPwa(); }
+// Sekali buka dengan ?nodonasi, perangkat ini tidak lagi menampilkan popup donasi. ?nodonasi=0 untuk mengaktifkannya lagi.
+var qsDon=new URLSearchParams(location.search);
+if(qsDon.has('nodonasi')) lsSet('rfm_no_donasi', qsDon.get('nodonasi')!=='0');
+var noDonasi=lsGet('rfm_no_donasi',false);
+if(SHOW_DONASI && !noDonasi){ dModal.hidden=false; donasiOpen=true; }
+if(noDonasi) $('donateLink').style.display='none';
+maybeShowPwa();
 $('dNanti').addEventListener('click',closeDonasi);
 $('dDonasi').addEventListener('click',closeDonasi);
 function outsideCard(modal,e){
