@@ -134,7 +134,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .timer.active{animation:blink-border 1.6s ease-in-out infinite}
 @keyframes blink-border{0%,100%{border-color:var(--brass2)}50%{border-color:var(--amber)}}
 .tpane[hidden]{display:none}
-.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)}
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,7,3,.32);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%)}
 .modal[hidden]{display:none}
 .sheet{margin:auto;width:100%;max-width:400px;max-height:90vh;overflow:auto;border-radius:18px;padding:22px 20px;border:2px solid var(--brass2);
   background:linear-gradient(160deg,#3a2415,#1f130a);box-shadow:0 20px 50px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.1)}
@@ -167,7 +167,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   padding:10px 18px;border-radius:999px;border:1.5px solid var(--brass2);background:linear-gradient(160deg,#3a2415,#1f130a);color:var(--amber);font-size:13px;letter-spacing:.04em;white-space:nowrap;
   box-shadow:0 10px 26px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.1)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.ipwa{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(92vw,420px);z-index:70;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;border:1.5px solid var(--brass2);background:linear-gradient(160deg,#3a2415,#1f130a);box-shadow:0 14px 30px rgba(0,0,0,.75)}
+.ipwa{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(92vw,420px);z-index:45;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;border:1.5px solid var(--brass2);background:linear-gradient(160deg,#3a2415,#1f130a);box-shadow:0 14px 30px rgba(0,0,0,.75)}
 .ipwa[hidden]{display:none}
 .ipwa-t{display:flex;flex-direction:column;min-width:0}
 .ipwa-t b{color:var(--brass);font-size:14px}
@@ -175,6 +175,14 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .ipwa-b{display:flex;gap:8px;flex:none}
 .ipwa-b button{padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer;border:1px solid #5d3b22;background:#1c120a;color:#c8b48a}
 .ipwa-b #ipwaYes{background:var(--brass);color:#2a1a07;border-color:var(--brass);font-weight:600}
+.fback{position:fixed;inset:0;z-index:35;background:transparent}
+.fback[hidden]{display:none}
+.dsheet{text-align:center}
+.dsheet h2{margin:0 0 10px;font-family:Georgia,serif;font-size:16px;letter-spacing:.1em;color:var(--brass)}
+.dsheet p{margin:0;color:#b9a47c;font-size:14px;line-height:1.5}
+.dbtns{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.dbtn{flex:1;max-width:160px;padding:11px 14px;border-radius:999px;border:1px solid #5d3b22;background:#1c120a;color:#c8b48a;font-size:14px;cursor:pointer;text-align:center;text-decoration:none}
+.dbtn.primary{background:var(--brass);color:#2a1a07;border-color:var(--brass);font-weight:600}
 /* Daftar */
 .tabs{display:flex;gap:8px;margin:16px 0 10px;flex:none}
 .tab{
@@ -206,8 +214,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .item .n{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mq{display:block;overflow:hidden;white-space:nowrap;min-width:0}
 .mq-in{display:inline-block;white-space:nowrap;will-change:transform}
-.mq.run .mq-in{animation:mq var(--mq-dur,8s) ease-in-out infinite alternate}
-@keyframes mq{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(calc(-1 * var(--dist,0px)))}}
+.mq-gap{display:inline-block;width:48px}
+.mq.run .mq-in{animation:mq var(--mq-dur,8s) linear infinite}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--shift,0px)))}}
 @media (prefers-reduced-motion:reduce){.mq.run .mq-in{animation:none}}
 .item .s{font-size:12px;color:#9c8a68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .star{background:none;border:0;font-size:22px;line-height:1;color:#5b4a2c;cursor:pointer;padding:6px}
@@ -265,6 +274,17 @@ footer a{color:#a8925f}
   <footer>by lptech v1.2.0</footer>
 </div>
 
+<div class="modal" id="dModal" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="sheet dsheet">
+    <h2 id="dTitle">Dukung LP Radio</h2>
+    <p>Aplikasi ini gratis. Kalau bermanfaat, dukungan Anda membantu pengembangannya.</p>
+    <div class="dbtns">
+      <button id="dNanti" class="dbtn" type="button">Nanti</button>
+      <a id="dDonasi" class="dbtn primary" href="https://lpnote.web.app/donasi" target="_blank" rel="noopener">Donasi</a>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="tModal" hidden role="dialog" aria-modal="true" aria-labelledby="tTitle">
   <div class="sheet">
     <div class="sheet-head"><h2 id="tTitle">⏲ Timer tidur</h2><button class="x" id="tClose" aria-label="Tutup">✕</button></div>
@@ -290,6 +310,7 @@ footer a{color:#a8925f}
   </div>
 </div>
 
+<div class="fback" id="fback" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="ipwa" id="ipwa" hidden>
@@ -579,22 +600,34 @@ function notifSync(){
   navigator.serviceWorker.ready.then(function(r){ if(r.active) r.active.postMessage(msg); });
 }
 
-/* ---------- Running text untuk nama yang terlalu panjang ---------- */
+/* ---------- Running text: bergerak ke kiri terus-menerus ---------- */
+function mqReset(inner){
+  var a=inner.querySelector('.mq-a');
+  if(a) inner.textContent=a.textContent;
+  inner.parentElement.classList.remove('run');
+  inner.style.removeProperty('--shift');
+}
 function marquee(inner){
   if(!inner) return;
-  var wrap=inner.parentElement;
-  wrap.classList.remove('run');
-  inner.style.removeProperty('--dist');
-  var over=inner.offsetWidth-wrap.clientWidth;
-  if(over>4){
-    inner.style.setProperty('--dist',over+'px');
-    inner.style.setProperty('--mq-dur',Math.max(4,over/35)+'s');
+  mqReset(inner);
+  var wrap=inner.parentElement, txt=inner.textContent;
+  var t1=document.createElement('span'); t1.className='mq-a'; t1.textContent=txt;
+  var g=document.createElement('span'); g.className='mq-gap';
+  var t2=document.createElement('span'); t2.textContent=txt;
+  inner.textContent='';
+  inner.appendChild(t1); inner.appendChild(g); inner.appendChild(t2);
+  if(t1.offsetWidth>wrap.clientWidth+4){
+    var shift=t1.offsetWidth+g.offsetWidth;
+    inner.style.setProperty('--shift',shift+'px');
+    inner.style.setProperty('--mq-dur',Math.max(5,shift/30)+'s');
     wrap.classList.add('run');
+  } else {
+    mqReset(inner);
   }
 }
 function marqueeActive(){
-  var all=listEl.querySelectorAll('.item .mq');
-  for(var i=0;i<all.length;i++) all[i].classList.remove('run');
+  var all=listEl.querySelectorAll('.item .mq-in');
+  for(var i=0;i<all.length;i++) mqReset(all[i]);
   var el=listEl.querySelector('.item.active .mq-in');
   if(el) marquee(el);
 }
@@ -888,17 +921,18 @@ function buildDrop(){
 }
 function pickFilter(i){
   filterIdx=i; filter=filterList[i];
-  $('fdrop').hidden=true;
+  closeDrop();
   renderList();
 }
 $('filterBtn').addEventListener('click',function(e){
   e.stopPropagation();
   var d=$('fdrop');
   if(!filterList.length){ showToast('Stasiun belum dimuat'); return; }
-  if(d.hidden){ buildDrop(); d.hidden=false; } else { d.hidden=true; }
+  if(d.hidden){ buildDrop(); d.hidden=false; $('fback').hidden=false; } else { closeDrop(); }
 });
-document.addEventListener('click',function(e){ if(!$('fwrap').contains(e.target)) $('fdrop').hidden=true; });
-document.addEventListener('keydown',function(e){ if(e.key==='Escape') $('fdrop').hidden=true; });
+function closeDrop(){ $('fdrop').hidden=true; $('fback').hidden=true; }
+$('fback').addEventListener('click',closeDrop);
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeDrop(); });
 
 /* ---------- Muat stasiun ---------- */
 function fetchStations(){
@@ -967,6 +1001,13 @@ $('ipwaYes').addEventListener('click',function(){
   deferredPwa.userChoice.then(function(){ deferredPwa=null; hidePwa(); });
 });
 window.addEventListener('appinstalled',hidePwa);
+
+var dModal=$('dModal');
+function closeDonasi(){ dModal.hidden=true; }
+dModal.hidden=false;
+$('dNanti').addEventListener('click',closeDonasi);
+$('dDonasi').addEventListener('click',closeDonasi);
+dModal.addEventListener('click',function(e){ if(e.target===dModal) closeDonasi(); });
 
 ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});
 document.addEventListener('wheel',function(e){if(e.ctrlKey) e.preventDefault()},{passive:false});
