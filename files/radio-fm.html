@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b110a">
+<link rel="icon" href="https://i.imgur.com/UvxiRvy.png" type="image/png">
+<link rel="apple-touch-icon" href="https://i.imgur.com/UvxiRvy.png">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22LP%20Radio%22%2C%22short_name%22%3A%22LP%20Radio%22%2C%22description%22%3A%22Radio%20FM%20Internet%2C%20stasiun%20Indonesia%22%2C%22start_url%22%3A%22https%3A//lpnote.web.app/radio-fm.html%22%2C%22scope%22%3A%22https%3A//lpnote.web.app/%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23120b06%22%2C%22theme_color%22%3A%22%231b110a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A//i.imgur.com/L0DBCsM.png%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image/png%22%7D%2C%7B%22src%22%3A%22https%3A//i.imgur.com/L0DBCsM.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image/png%22%7D%2C%7B%22src%22%3A%22https%3A//i.imgur.com/XIMH3TF.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image/png%22%2C%22purpose%22%3A%22maskable%22%7D%5D%7D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LP Radio">
 <title>Radio FM Internet</title>
 <style>
 :root{
@@ -162,6 +167,14 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   padding:10px 18px;border-radius:999px;border:1.5px solid var(--brass2);background:linear-gradient(160deg,#3a2415,#1f130a);color:var(--amber);font-size:13px;letter-spacing:.04em;white-space:nowrap;
   box-shadow:0 10px 26px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.1)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.ipwa{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(92vw,420px);z-index:70;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;border:1.5px solid var(--brass2);background:linear-gradient(160deg,#3a2415,#1f130a);box-shadow:0 14px 30px rgba(0,0,0,.75)}
+.ipwa[hidden]{display:none}
+.ipwa-t{display:flex;flex-direction:column;min-width:0}
+.ipwa-t b{color:var(--brass);font-size:14px}
+.ipwa-t span{color:#b9a47c;font-size:12px}
+.ipwa-b{display:flex;gap:8px;flex:none}
+.ipwa-b button{padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer;border:1px solid #5d3b22;background:#1c120a;color:#c8b48a}
+.ipwa-b #ipwaYes{background:var(--brass);color:#2a1a07;border-color:var(--brass);font-weight:600}
 /* Daftar */
 .tabs{display:flex;gap:8px;margin:16px 0 10px;flex:none}
 .tab{
@@ -273,6 +286,11 @@ footer a{color:#a8925f}
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="ipwa" id="ipwa" hidden>
+  <div class="ipwa-t"><b>Pasang LP Radio</b><span>Buka langsung dari layar utama</span></div>
+  <div class="ipwa-b"><button id="ipwaNo">Nanti</button><button id="ipwaYes">Pasang</button></div>
+</div>
 
 <script>
 (function(){
@@ -870,6 +888,24 @@ function init(){
 }
 
 winW=dial.clientWidth||320;
+/* ---------- PWA: service worker & ajakan pasang ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+var deferredPwa=null, pwaSeen=lsGet('rfm_pwa_seen',false), ipwa=$('ipwa');
+function hidePwa(){ ipwa.hidden=true; lsSet('rfm_pwa_seen',true); }
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault(); deferredPwa=e;
+  if(!pwaSeen) ipwa.hidden=false;
+});
+$('ipwaNo').addEventListener('click',hidePwa);
+$('ipwaYes').addEventListener('click',function(){
+  if(!deferredPwa){ hidePwa(); return; }
+  deferredPwa.prompt();
+  deferredPwa.userChoice.then(function(){ deferredPwa=null; hidePwa(); });
+});
+window.addEventListener('appinstalled',hidePwa);
+
 ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});
 document.addEventListener('wheel',function(e){if(e.ctrlKey) e.preventDefault()},{passive:false});
 document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].indexOf(e.key)>=0) e.preventDefault()});
