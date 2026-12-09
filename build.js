@@ -484,6 +484,11 @@ if (fs.existsSync(IMG)) {
   console.warn("Folder img/ tidak ditemukan. Logo tidak akan tampil.");
 }
 
+// 3b. Service worker harus berada di root situs
+if (fs.existsSync(path.join(__dirname, "sw.js"))) {
+  fs.copyFileSync(path.join(__dirname, "sw.js"), path.join(OUT, "sw.js"));
+}
+
 // 4. Halaman utama
 fs.writeFileSync(path.join(OUT, "index.html"), landingPage(items));
 
