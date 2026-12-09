@@ -478,12 +478,33 @@ powerBtn.addEventListener('click',function(){
   setPower(!on);
 });
 
+/* urutan tampilan sesuai filter (dipakai daftar dan next/prev) */
+function displayOrder(){
+  var order=[];
+  if(filter.type==='all'){
+    var pos={};
+    stations.forEach(function(x,k){pos[x.id]=k});
+    favs.forEach(function(id){ if(pos[id]!==undefined) order.push(pos[id]) });
+    stations.forEach(function(x,k){ if(!favs.has(x.id)) order.push(k) });
+  } else {
+    stations.forEach(function(x,k){order.push(k)});
+  }
+  return order.filter(function(i){return matchFilter(stations[i])});
+}
+function playAt(i){
+  var st=stations[i];
+  if(st.f){ direct=-1; seek(i); }
+  else { selectStation(i); }
+}
 function step(dir){
   if(!stations.length) return;
-  var p=pool(),t=null,i;
-  if(dir>0){ for(i=0;i<p.length;i++){ if(p[i].f>freq+0.05){t=p[i];break} } if(!t) t=p[0]; }
-  else { for(i=p.length-1;i>=0;i--){ if(p[i].f<freq-0.05){t=p[i];break} } if(!t) t=p[p.length-1]; }
-  seek(stations.indexOf(t));
+  var list=displayOrder();
+  if(!list.length) return;
+  var cur=lockedIdx>=0?lockedIdx:direct;
+  var pos=list.indexOf(cur), next;
+  if(pos<0) next=dir>0?list[0]:list[list.length-1];
+  else next=list[(pos+dir+list.length)%list.length];
+  playAt(next);
 }
 $('next').addEventListener('click',function(){step(1)});
 $('prev').addEventListener('click',function(){step(-1)});
@@ -585,7 +606,8 @@ function renderList(){
   }
   if(!loaded){return}
   var q=search.value.trim().toLowerCase(),n=0;
-  stations.forEach(function(s,i){
+  displayOrder().forEach(function(i){
+    var s=stations[i];
     if(!matchFilter(s)) return;
     if(q&&s.name.toLowerCase().indexOf(q)<0&&s.tags.toLowerCase().indexOf(q)<0) return;
     n++;
@@ -759,11 +781,6 @@ function matchFilter(s){
   if(t==='nofreq') return !s.f;
   if(t==='tag') return s.tags.split(',').indexOf(filter.value)>=0;
   return true;
-}
-function pool(){
-  var dial=stations.filter(function(x){return x.f});
-  var p=filter.type==='fav'?dial.filter(function(x){return favs.has(x.id)}):dial;
-  return p.length?p:dial;
 }
 function filterOptions(){
   var opts=[{label:'Semua',type:'all'},{label:'★ Favorit',type:'fav'},{label:'Populer',type:'popular'},{label:'Ada MHz',type:'freq'},{label:'Tanpa MHz',type:'nofreq'}];
