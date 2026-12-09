@@ -315,7 +315,8 @@ var freq=lsGet('rfm_freq',98.0), on=false, lockedIdx=-1, current=-1, state='idle
 var favs=new Set(lsGet('rfm_favs',[])), tab='all', vol=1;
 var winW=dial.clientWidth||320, tuneT=null, connT=null, animId=0;
 var fadeMul=1, buffering=false, direct=-1;
-var NOTIF_MODE='web'; /* 'web' = notifikasi silent, 'media' = notifikasi media Chrome */ /* pengali volume saat fade timer */
+var lastPb='', lastMetaId='';
+var NOTIF_MODE='media'; /* 'web' = notifikasi silent, 'media' = notifikasi media Chrome */ /* pengali volume saat fade timer */
 var scanning=false, scanId=0; /* mode cari stasiun otomatis */
 
 var audio=new Audio(); audio.preload='none'; audio.volume=vol;
@@ -467,7 +468,8 @@ function play(i){
   var p=audio.play();
   if(p&&p.catch) p.catch(function(err){ if(err&&err.name!=='AbortError') fail() });
   try{fetch(apiBase+'/json/url/'+encodeURIComponent(s.id)).catch(function(){})}catch(_){}
-  if(NOTIF_MODE==='media'&&'mediaSession' in navigator){
+  if(NOTIF_MODE==='media'&&'mediaSession' in navigator&&lastMetaId!==s.id){
+    lastMetaId=s.id;
     try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio FM Internet · '+(s.f?s.f.toFixed(1)+' MHz':'Streaming'),album:'Stasiun Indonesia',artwork:makeArt(s)||[]})}catch(_){}
   }
 }
@@ -633,7 +635,8 @@ function updateUI(){
   else st='';
   statusEl.textContent=st;
   if(NOTIF_MODE==='media'&&'mediaSession' in navigator){
-    try{navigator.mediaSession.playbackState=on?((state==='playing'||state==='connecting')?'playing':'paused'):'none'}catch(_){}
+    var pb=on?((state==='playing'||state==='connecting')?'playing':'paused'):'none';
+    if(pb!==lastPb){ lastPb=pb; try{navigator.mediaSession.playbackState=pb}catch(_){} }
   }
   var lc=on&&s&&state==='playing'?'playing':(on&&s&&state==='connecting'?'connecting':'');
   lamp.className='lamp '+lc;
