@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b110a">
 <title>Radio FM Internet</title>
 <style>
@@ -12,7 +12,7 @@
   --red:#ff4a2e;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100%}
+html,body{margin:0;min-height:100%;touch-action:pan-x pan-y}
 body{
   background:radial-gradient(ellipse at 50% -10%,#2a1a0e 0%,#120b06 60%) fixed;
   color:var(--ink);
@@ -44,14 +44,14 @@ h1 small{display:block;font-size:11px;letter-spacing:.2em;color:#8f7a55;font-wei
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .led{
   font-family:"Courier New",ui-monospace,monospace;font-weight:700;
-  font-size:52px;line-height:1;color:var(--amber);letter-spacing:.04em;
+  font-size:52px;line-height:1;color:var(--amber);letter-spacing:.04em;white-space:nowrap;
   text-shadow:0 0 14px rgba(255,170,60,.55);opacity:.45;transition:opacity .25s;
 }
 .radio.on .led{opacity:1}
 .led small{font-size:15px;letter-spacing:.1em;margin-left:6px;color:var(--amber-dim)}
 .radio.on .led small{color:#d99a45}
 .lamp{
-  display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.15em;
+  display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.15em;white-space:nowrap;flex:none;
   text-transform:uppercase;color:#6d5a3a;
 }
 .lamp i{width:11px;height:11px;border-radius:50%;background:#3a2a14;box-shadow:inset 0 1px 2px #000}
@@ -63,7 +63,7 @@ h1 small{display:block;font-size:11px;letter-spacing:.2em;color:#8f7a55;font-wei
   margin-top:8px;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   color:var(--ink);min-height:24px;
 }
-.status{font-size:12.5px;color:#b9a47c;min-height:18px;margin-top:2px}
+.status{font-size:12.5px;color:#b9a47c;height:18px;line-height:18px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Dial */
 .dial{
@@ -119,7 +119,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .tpane[hidden]{display:none}
 .modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)}
 .modal[hidden]{display:none}
-.sheet{width:100%;max-width:400px;max-height:90vh;overflow:auto;border-radius:18px;padding:16px;border:2px solid var(--brass2);
+.sheet{margin:auto;width:100%;max-width:400px;max-height:90vh;overflow:auto;border-radius:18px;padding:16px;border:2px solid var(--brass2);
   background:linear-gradient(160deg,#3a2415,#1f130a);box-shadow:0 20px 50px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.1)}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .sheet-head h2{margin:0;font-family:Georgia,serif;font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass)}
@@ -138,6 +138,13 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .tact{flex:1;padding:10px;border-radius:999px;border:0;background:var(--brass);color:#2a1a07;font-weight:600;font-size:14px;cursor:pointer}
 .tact.ghost{background:#1c120a;color:#c8b48a;border:1px solid #5d3b22;font-weight:400}
 .tmsg{min-height:16px;margin-top:8px;font-size:12px;color:#b9a47c}
+
+.chips{justify-content:center}
+.tfield{justify-content:center}
+.tstat,.tmsg{text-align:center}
+.drow{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
+.drow input[type=range]{flex:1;min-width:0}
+.dval{min-width:64px;text-align:right;font-family:"Courier New",ui-monospace,monospace;color:var(--amber);font-size:14px;white-space:nowrap}
 
 /* Daftar */
 .tabs{display:flex;gap:8px;margin:16px 0 10px}
@@ -210,8 +217,6 @@ footer a{color:#a8925f}
     <input id="search" type="search" placeholder="Cari stasiun…" autocomplete="off">
   </div>
   <ul class="list" id="list"></ul>
-
-  <footer>Data stasiun dari <a href="https://www.radio-browser.info" target="_blank" rel="noopener">radio-browser.info</a>. Frekuensi di dial hanyalah penanda posisi.</footer>
 </div>
 
 <div class="modal" id="tModal" hidden role="dialog" aria-modal="true" aria-labelledby="tTitle">
@@ -229,8 +234,13 @@ footer a{color:#a8925f}
         <button class="chip" data-min="45">45 mnt</button>
         <button class="chip" data-min="60">60 mnt</button>
         <button class="chip" data-min="90">90 mnt</button>
+        <button class="chip" data-min="120">2 jam</button>
       </div>
-      <label class="tfield">Bebas <input type="number" id="durFree" min="1" max="720" step="1" inputmode="numeric" placeholder="menit"> menit</label>
+      <div class="drow">
+        <input type="range" id="durSlider" min="1" max="120" step="1" value="30" aria-label="Durasi dalam menit">
+        <span class="dval" id="durVal">30 mnt</span>
+      </div>
+      <label class="tfield">Isi manual <input type="number" id="durFree" min="1" max="120" step="1" inputmode="numeric" value="30"> menit</label>
     </div>
     <div class="tpane" id="pClock" hidden>
       <label class="tfield">Mati pukul <input type="time" id="clockIn" value="22:30"></label>
@@ -465,7 +475,7 @@ function updateUI(){
   statusEl.textContent=st;
   var lc=on&&s&&state==='playing'?'playing':(on&&s&&state==='connecting'?'connecting':'');
   lamp.className='lamp '+lc;
-  lampTxt.textContent=lc==='playing'?'On air':(lc==='connecting'?'Sambung':(on?'Siap':'Off'));
+  lampTxt.textContent=lc==='playing'?'Live':(lc==='connecting'?'Tunggu':(on?'Siap':'Off'));
   var dots=track.querySelectorAll('.dot');
   for(var i=0;i<dots.length;i++){
     var act=(+dots[i].getAttribute('data-i'))===lockedIdx;
@@ -604,23 +614,34 @@ tModal.addEventListener('click',function(e){if(e.target===tModal) closeModal()})
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!tModal.hidden) closeModal()});
 $('mDur').addEventListener('click',function(){setMode('dur')});
 $('mClock').addEventListener('click',function(){setMode('clock')});
+var DUR_MAX=120;
+var durSlider=$('durSlider'), durVal=$('durVal');
+function setDur(m){
+  tMin=m;
+  durFree.value=String(m);
+  durSlider.value=String(m);
+  durVal.textContent=m+' mnt';
+  var all=$('chips').children;
+  for(var i=0;i<all.length;i++) all[i].classList.toggle('active',+all[i].getAttribute('data-min')===m);
+}
 $('chips').addEventListener('click',function(e){
   var c=e.target.closest?e.target.closest('.chip'):null;if(!c) return;
-  tMin=parseInt(c.getAttribute('data-min'),10);durFree.value='';
-  var all=$('chips').children;
-  for(var i=0;i<all.length;i++) all[i].classList.toggle('active',all[i]===c);
+  setDur(parseInt(c.getAttribute('data-min'),10));
 });
+durSlider.addEventListener('input',function(){setDur(parseInt(durSlider.value,10))});
 durFree.addEventListener('input',function(){
-  if(durFree.value!==''){
+  var v=parseInt(durFree.value,10);
+  if(!isNaN(v)&&v>=1&&v<=DUR_MAX){
+    tMin=v;durSlider.value=String(v);durVal.textContent=v+' mnt';
     var all=$('chips').children;
-    for(var i=0;i<all.length;i++) all[i].classList.remove('active');
+    for(var i=0;i<all.length;i++) all[i].classList.toggle('active',+all[i].getAttribute('data-min')===v);
   }
 });
 $('tStart').addEventListener('click',function(){
   var ms=0;
   if(tMode==='dur'){
-    var mnt=durFree.value!==''?parseInt(durFree.value,10):tMin;
-    if(!mnt||mnt<1||mnt>720){tMsg.textContent='Durasi bebas harus 1\u2013720 menit.';return}
+    var mnt=parseInt(durFree.value,10);
+    if(isNaN(mnt)||mnt<1||mnt>DUR_MAX){tMsg.textContent='Durasi harus 1\u2013'+DUR_MAX+' menit.';return}
     ms=mnt*60000;
   } else {
     var v=clockIn.value;
@@ -681,6 +702,9 @@ function init(){
 }
 
 winW=dial.clientWidth||320;
+['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});
+document.addEventListener('wheel',function(e){if(e.ctrlKey) e.preventDefault()},{passive:false});
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].indexOf(e.key)>=0) e.preventDefault()});
 buildDial();setFreq(freq);
 init();
 })();
