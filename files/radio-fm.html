@@ -824,7 +824,7 @@ function openModal(){tModal.hidden=false;renderTimer(timerEnd?timerEnd-Date.now(
 function closeModal(){tModal.hidden=true;tToggle.focus()}
 tToggle.addEventListener('click',openModal);
 $('tClose').addEventListener('click',closeModal);
-tModal.addEventListener('click',function(e){if(e.target===tModal) closeModal()});
+tModal.addEventListener('click',function(e){if(outsideCard(tModal,e)) closeModal()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!tModal.hidden) closeModal();});
 $('mDur').addEventListener('click',function(){setMode('dur')});
 $('mClock').addEventListener('click',function(){setMode('clock')});
@@ -1007,7 +1007,11 @@ function closeDonasi(){ dModal.hidden=true; }
 dModal.hidden=false;
 $('dNanti').addEventListener('click',closeDonasi);
 $('dDonasi').addEventListener('click',closeDonasi);
-dModal.addEventListener('click',function(e){ if(e.target===dModal) closeDonasi(); });
+function outsideCard(modal,e){
+  var r=modal.querySelector('.sheet').getBoundingClientRect();
+  return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
+}
+
 
 ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});
 document.addEventListener('wheel',function(e){if(e.ctrlKey) e.preventDefault()},{passive:false});
