@@ -374,6 +374,32 @@ dial.addEventListener('keydown',function(e){
 window.addEventListener('resize',function(){winW=dial.clientWidth||winW;setFreq(freq)});
 
 /* ---------- Pemutar ---------- */
+var artCache={};
+function makeArt(s){
+  if(artCache[s.id]!==undefined) return artCache[s.id];
+  try{
+    var c=document.createElement('canvas');c.width=c.height=512;
+    var g=c.getContext('2d');
+    var bg=g.createLinearGradient(0,0,0,512);bg.addColorStop(0,'#4a2e1b');bg.addColorStop(1,'#2c1a0f');
+    g.fillStyle=bg;g.fillRect(0,0,512,512);
+    g.strokeStyle='#c9a24a';g.lineWidth=14;g.strokeRect(28,28,456,456);
+    g.lineWidth=3;g.strokeStyle='rgba(201,162,74,.5)';g.strokeRect(56,56,400,400);
+    g.textAlign='center';g.textBaseline='middle';
+    g.fillStyle='#c9a24a';g.font='bold 30px Georgia, serif';
+    g.fillText('RADIO FM INTERNET',256,116);
+    g.fillStyle='#ffb347';g.shadowColor='rgba(255,170,60,.6)';g.shadowBlur=24;
+    g.font='bold 150px "Courier New", monospace';
+    g.fillText(s.f.toFixed(1),256,266);
+    g.shadowBlur=0;
+    g.fillStyle='#f3e3c3';g.font='600 40px system-ui, sans-serif';
+    var nm=s.name;
+    while(nm.length>3&&g.measureText(nm).width>380) nm=nm.slice(0,-1);
+    if(nm!==s.name) nm=nm.replace(/\s+$/,'')+'\u2026';
+    g.fillText(nm,256,380);
+    artCache[s.id]=[{src:c.toDataURL('image/png'),sizes:'512x512',type:'image/png'}];
+  }catch(_){artCache[s.id]=null}
+  return artCache[s.id];
+}
 function play(i){
   var s=stations[i]; if(!s) return;
   if(current===i&&audio.getAttribute('src')===s.url&&(state==='playing'||state==='connecting')) return;
@@ -385,7 +411,7 @@ function play(i){
   if(p&&p.catch) p.catch(function(err){ if(err&&err.name!=='AbortError') fail() });
   try{fetch(apiBase+'/json/url/'+encodeURIComponent(s.id)).catch(function(){})}catch(_){}
   if('mediaSession' in navigator){
-    try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio FM Internet · '+s.f.toFixed(1)+' MHz'})}catch(_){}
+    try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio FM Internet · '+s.f.toFixed(1)+' MHz',album:'Stasiun Indonesia',artwork:makeArt(s)||[]})}catch(_){}
   }
 }
 function stopStream(){
