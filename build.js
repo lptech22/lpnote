@@ -8,7 +8,7 @@ const IMG = path.join(__dirname, "img");
 const OUT = path.join(__dirname, "dist");
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ALLOWED = [".md", ".html"];
-const VERSION = "1.1";
+const VERSION = "1.2";
 
 const esc = (s) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -267,6 +267,22 @@ ${head}
 </html>`;
 }
 
+// Alamat lama dengan .html dialihkan ke alamat tanpa .html (contoh: /radio-fm.html -> /radio-fm)
+function redirectPage(target) {
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+<link rel="canonical" href="${esc(target)}">
+<title>Mengalihkan…</title>
+</head>
+<body>
+<script>location.replace(${json(target)} + location.search + location.hash);</script>
+</body>
+</html>`;
+}
+
 // Halaman viewer untuk .md. Isi Markdown disisipkan sebagai JSON, lalu dirender di browser.
 function viewerPage(base, file, md) {
   const name = toTitle(base);
@@ -471,6 +487,7 @@ for (const it of items) {
 
   if (it.ext === ".html") {
     fs.copyFileSync(src, path.join(dir, "index.html"));
+    fs.writeFileSync(path.join(OUT, it.base + ".html"), redirectPage("/" + it.base));
   } else {
     fs.writeFileSync(path.join(dir, "index.html"), viewerPage(it.base, it.file, fs.readFileSync(src, "utf8")));
     fs.copyFileSync(src, path.join(dir, it.file));
