@@ -352,7 +352,7 @@ function schedule(){
   clearTimeout(tuneT);
   tuneT=setTimeout(function(){
     if(!on||isScanning()) return;
-    if(lockedIdx>=0) play(lockedIdx); else if(direct<0) stopStream();
+    if(lockedIdx>=0) play(lockedIdx); else if(direct<0) softStop();
   },250);
 }
 function animateTo(target,ms,done){
@@ -371,7 +371,7 @@ function seek(i){
   leaveDirect();
   if(!on){on=true;initAudio()}
   var dist=Math.abs(stations[i].f-freq), ms=Math.max(700,Math.min(3200,dist*300));
-  clearTimeout(tuneT); stopStream();
+  clearTimeout(tuneT); softStop();
   scanning=true; scanId=animId+1;
   animateTo(stations[i].f,ms,function(){scanning=false;updateUI();schedule()});
   updateUI();
@@ -447,6 +447,11 @@ function play(i){
     try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio FM Internet · '+(s.f?s.f.toFixed(1)+' MHz':'Streaming'),album:'Stasiun Indonesia',artwork:makeArt(s)||[]})}catch(_){}
   }
 }
+function softStop(){
+  clearTimeout(connT);
+  audio.pause();
+  current=-1; state='idle'; updateUI();
+}
 function stopStream(){
   clearTimeout(connT);
   audio.pause(); audio.removeAttribute('src'); try{audio.load()}catch(_){}
@@ -454,7 +459,7 @@ function stopStream(){
 }
 function fail(){
   clearTimeout(connT);
-  audio.pause(); audio.removeAttribute('src'); try{audio.load()}catch(_){}
+  audio.pause();
   state='error'; updateUI();
 }
 audio.addEventListener('playing',function(){clearTimeout(connT);buffering=false;state='playing';updateUI()});
@@ -561,7 +566,7 @@ function updateUI(){
   else st='';
   statusEl.textContent=st;
   if('mediaSession' in navigator){
-    try{navigator.mediaSession.playbackState=(on&&state==='playing')?'playing':(on?'paused':'none')}catch(_){}
+    try{navigator.mediaSession.playbackState=on?((state==='playing'||state==='connecting')?'playing':'paused'):'none'}catch(_){}
   }
   var lc=on&&s&&state==='playing'?'playing':(on&&s&&state==='connecting'?'connecting':'');
   lamp.className='lamp '+lc;
@@ -770,7 +775,7 @@ function parseFreq(name){
   return (f>=MIN&&f<=MAX)?Math.round(f*10)/10:0;
 }
 /* ---------- Filter ---------- */
-function leaveDirect(){ if(direct>=0){ direct=-1; stopStream(); } }
+function leaveDirect(){ if(direct>=0){ direct=-1; softStop(); } }
 var filter={type:'all',value:'',label:'Semua'}, filterList=[], filterIdx=0, popularSet={};
 var toastEl=$('toast'), toastT=null;
 function matchFilter(s){
