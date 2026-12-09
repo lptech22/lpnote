@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087443">
+  <title>QRIS LP Tech</title>
+
+  <style>
+    :root {
+      --green: #087443;
+      --green-dark: #065b35;
+      --green-light: #e8f5ed;
+      --text: #18352a;
+      --muted: #6c8177;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+      color: var(--text);
+      background: #f5faf7;
+    }
+
+    .app {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 10px;
+    }
+
+    .brand {
+      font-size: 22px;
+      font-weight: 850;
+      letter-spacing: -1px;
+      color: var(--green);
+      line-height: 1.1;
+    }
+
+    .brand span {
+      color: #263d32;
+    }
+
+    .secure {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 20px;
+      background: var(--green-light);
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .secure svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    /* JUDUL */
+    .intro {
+      text-align: center;
+      flex-shrink: 0;
+      padding-top: 1px;
+    }
+
+    .intro h1 {
+      font-size: clamp(19px, 5vw, 23px);
+      line-height: 1.2;
+      margin: 0 0 4px;
+      letter-spacing: -0.5px;
+    }
+
+    .intro p {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* AREA QRIS */
+    .qris-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qris-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border: 1px solid #e1eee5;
+      border-radius: 20px;
+      background: var(--white);
+      box-shadow: 0 5px 22px rgba(16, 70, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .qris-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      background: white;
+      z-index: 1;
+    }
+
+    .loading.hidden {
+      display: none;
+    }
+
+    /* TOMBOL */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      min-width: 0;
+      min-height: 48px;
+      padding: 12px 8px;
+      border-radius: 13px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 750;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    /* KIRI: SALIN LINK */
+    .btn-copy {
+      color: var(--green);
+      background: var(--green-light);
+      border: 1px solid #cce6d5;
+    }
+
+    .btn-copy:active {
+      background: #d8eddf;
+    }
+
+    /* KANAN: DOWNLOAD QRIS */
+    .btn-download {
+      color: white;
+      background: var(--green);
+      border: 1px solid var(--green);
+      box-shadow: 0 4px 10px rgba(8, 116, 67, 0.15);
+    }
+
+    .btn-download:active {
+      background: var(--green-dark);
+    }
+
+    /* PETUNJUK */
+    .hint {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .hint svg {
+      width: 14px;
+      height: 14px;
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    /* FOOTER */
+    .footer {
+      flex-shrink: 0;
+      padding-top: 8px;
+      border-top: 1px solid #e3eee7;
+      text-align: center;
+      font-size: 10px;
+      color: #819188;
+    }
+
+    .footer strong {
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    /* NOTIFIKASI */
+    .toast {
+      position: fixed;
+      z-index: 10;
+      left: 50%;
+      bottom: 78px;
+      transform: translate(-50%, 12px);
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 11px 16px;
+      border-radius: 12px;
+      color: white;
+      background: #18352a;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .toast.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+
+    /* LAYAR PENDEK */
+    @media (max-height: 600px) {
+      .app {
+        padding-top: 8px;
+        padding-bottom: 7px;
+        gap: 6px;
+      }
+
+      .brand {
+        font-size: 19px;
+      }
+
+      .intro h1 {
+        font-size: 18px;
+        margin-bottom: 2px;
+      }
+
+      .intro p {
+        font-size: 11px;
+      }
+
+      .qris-box {
+        padding: 5px;
+        border-radius: 14px;
+      }
+
+      .btn {
+        min-height: 42px;
+        padding: 8px 5px;
+        font-size: 12px;
+        border-radius: 10px;
+      }
+
+      .hint {
+        font-size: 10px;
+      }
+
+      .footer {
+        padding-top: 5px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+
+    <header class="header">
+      <div class="brand">LP <span>Tech</span></div>
+
+      <div class="secure">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round"
+          aria-hidden="true">
+          <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        Pembayaran QRIS
+      </div>
+    </header>
+
+    <section class="intro">
+      <h1>Scan &amp; Bayar</h1>
+      <p>Scan kode QRIS menggunakan aplikasi pembayaran pilihanmu.</p>
+    </section>
+
+    <section class="qris-area">
+      <div class="qris-box">
+
+        <div class="loading" id="loading">
+          Memuat kode QRIS...
+        </div>
+
+        <img
+          class="qris-image"
+          id="qrisImage"
+          src="https://i.imgur.com/PLtgM8o.jpeg"
+          alt="Kode QRIS LP Tech"
+          onload="imageLoaded(true)"
+          onerror="imageLoaded(false)"
+        >
+
+      </div>
+    </section>
+
+    <section class="actions">
+
+      <!-- KIRI: SALIN LINK HALAMAN -->
+      <button class="btn btn-copy" onclick="copyPageLink()">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round"
+          aria-hidden="true">
+          <rect x="8" y="8" width="13" height="13" rx="2"/>
+          <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+        </svg>
+        Salin Link
+      </button>
+
+      <!-- KANAN: DOWNLOAD GAMBAR QRIS -->
+      <button class="btn btn-download" onclick="downloadQRIS()">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round"
+          aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <path d="m7 10 5 5 5-5"/>
+          <path d="M12 15V3"/>
+        </svg>
+        Download QRIS
+      </button>
+
+    </section>
+
+    <div class="hint">
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"
+        aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M12 16v-4"/>
+        <path d="M12 8h.01"/>
+      </svg>
+      Simpan QRIS atau scan menggunakan aplikasi pembayaran.
+    </div>
+
+    <footer class="footer">
+      Pembayaran digital oleh <strong>LP Tech</strong>
+    </footer>
+
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const QRIS_URL = "https://i.imgur.com/PLtgM8o.jpeg";
+    let toastTimer;
+
+    /* NOTIFIKASI */
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+
+      toast.textContent = message;
+      toast.classList.add("show");
+
+      clearTimeout(toastTimer);
+
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2600);
+    }
+
+    /* STATUS GAMBAR */
+    function imageLoaded(success) {
+      const loading = document.getElementById("loading");
+
+      if (success) {
+        loading.classList.add("hidden");
+      } else {
+        loading.textContent =
+          "QRIS gagal dimuat. Periksa koneksi internet.";
+      }
+    }
+
+    /* SALIN URL HALAMAN YANG SEDANG DIBUKA */
+    async function copyPageLink() {
+      const pageURL = window.location.href;
+
+      try {
+        await navigator.clipboard.writeText(pageURL);
+        showToast("Link halaman berhasil disalin!");
+      } catch (error) {
+        // Alternatif untuk browser yang membatasi Clipboard API
+        const textarea = document.createElement("textarea");
+
+        textarea.value = pageURL;
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        textarea.style.top = "0";
+
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+
+        let success = false;
+
+        try {
+          success = document.execCommand("copy");
+        } catch (copyError) {
+          success = false;
+        }
+
+        textarea.remove();
+
+        showToast(
+          success
+            ? "Link halaman berhasil disalin!"
+            : "Gagal menyalin. Salin URL dari bilah alamat."
+        );
+      }
+    }
+
+    /* DOWNLOAD QRIS */
+    async function downloadQRIS() {
+      try {
+        showToast("Menyiapkan gambar QRIS...");
+
+        const response = await fetch(QRIS_URL);
+
+        if (!response.ok) {
+          throw new Error("Gagal mengunduh QRIS");
+        }
+
+        const blob = await response.blob();
+        const objectURL = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = objectURL;
+        link.download = "QRIS-LP-Tech.jpeg";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(objectURL), 1500);
+
+        showToast("QRIS berhasil diunduh!");
+
+      } catch (error) {
+        // Fallback jika unduhan langsung dibatasi browser
+        showToast("Membuka gambar QRIS...");
+
+        const link = document.createElement("a");
+        link.href = QRIS_URL;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+    }
+  </script>
+</body>
+</html>
