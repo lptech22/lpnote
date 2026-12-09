@@ -29,14 +29,15 @@ h1 small{display:block;font-size:11px;letter-spacing:.2em;color:#8f7a55;font-wei
 
 /* Kabinet */
 .radio{
-  border-radius:24px;padding:16px;border:2px solid #5d3b22;
+  position:sticky;top:0;z-index:5;
+  border-radius:20px;padding:10px;border:2px solid #5d3b22;
   background:
     repeating-linear-gradient(92deg,rgba(0,0,0,.10) 0 2px,rgba(255,255,255,.015) 2px 5px),
     linear-gradient(160deg,var(--wood1),var(--wood2));
   box-shadow:0 18px 40px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.12),inset 0 -3px 8px rgba(0,0,0,.5);
 }
 .panel{
-  border-radius:14px;padding:12px 14px;margin-bottom:12px;
+  border-radius:14px;padding:8px 14px;margin-bottom:8px;
   background:linear-gradient(#0d0804,#1a1108);
   border:2px solid var(--brass2);
   box-shadow:inset 0 2px 10px #000,0 1px 0 rgba(255,255,255,.1);
@@ -44,7 +45,7 @@ h1 small{display:block;font-size:11px;letter-spacing:.2em;color:#8f7a55;font-wei
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .led{
   font-family:"Courier New",ui-monospace,monospace;font-weight:700;
-  font-size:52px;line-height:1;color:var(--amber);letter-spacing:.04em;white-space:nowrap;
+  font-size:44px;line-height:1;color:var(--amber);letter-spacing:.04em;white-space:nowrap;
   text-shadow:0 0 14px rgba(255,170,60,.55);opacity:.45;transition:opacity .25s;
 }
 .radio.on .led{opacity:1}
@@ -56,19 +57,20 @@ h1 small{display:block;font-size:11px;letter-spacing:.2em;color:#8f7a55;font-wei
 }
 .lamp i{width:11px;height:11px;border-radius:50%;background:#3a2a14;box-shadow:inset 0 1px 2px #000}
 .lamp.playing{color:#ff8a6e}
-.lamp.playing i{background:var(--red);box-shadow:0 0 10px var(--red)}
+.lamp.playing i{background:var(--red);box-shadow:0 0 10px var(--red);animation:blink-live 1.1s ease-in-out infinite}
+@keyframes blink-live{0%,100%{opacity:1}50%{opacity:.25}}
 .lamp.connecting i{background:var(--amber);animation:blink .7s infinite alternate}
 @keyframes blink{to{opacity:.15}}
 .name{
-  margin-top:8px;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin-top:4px;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   color:var(--ink);min-height:24px;
 }
 .status{font-size:12.5px;color:#b9a47c;height:18px;line-height:18px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Dial */
 .dial{
-  position:relative;height:104px;border-radius:12px;overflow:hidden;
-  border:2px solid var(--brass2);margin-bottom:12px;cursor:grab;
+  position:relative;height:92px;border-radius:12px;overflow:hidden;
+  border:2px solid var(--brass2);margin-bottom:8px;cursor:grab;
   touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none;
   background:linear-gradient(#1b1208,#0b0703);
   box-shadow:inset 0 3px 14px #000;
@@ -96,15 +98,15 @@ h1 small{display:block;font-size:11px;letter-spacing:.2em;color:#8f7a55;font-wei
 }
 
 /* Kontrol */
-.controls{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap}
+.controls{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
 .btn{
-  width:52px;height:52px;border-radius:50%;border:2px solid #6b4f1e;cursor:pointer;
+  width:44px;height:44px;border-radius:50%;border:2px solid #6b4f1e;cursor:pointer;
   background:radial-gradient(circle at 35% 30%,#e7c872,var(--brass) 45%,#6f5420);
   color:#2a1a07;font-size:18px;font-weight:700;display:grid;place-items:center;
   box-shadow:0 4px 8px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.5);
 }
 .btn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(0,0,0,.6)}
-.btn.power{width:68px;height:68px;font-size:24px}
+.btn.power{width:56px;height:56px;font-size:20px}
 .radio.on .btn.power{background:radial-gradient(circle at 35% 30%,#ffd98a,#f0a030 50%,#9a5f10);box-shadow:0 0 16px rgba(255,170,60,.5),0 4px 8px rgba(0,0,0,.55)}
 .vol{display:flex;align-items:center;gap:8px;flex:1 1 150px;min-width:140px;max-width:220px;color:var(--brass);font-size:13px}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:#1a1108;border:1px solid #6b4f1e;outline:none}
@@ -112,20 +114,20 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;heigh
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#c9a24a;border:1px solid #3a280a}
 
 /* Timer tidur */
-.timer{margin-top:12px;border-radius:14px;border:2px solid var(--brass2);background:linear-gradient(#0d0804,#1a1108);box-shadow:inset 0 2px 10px #000;overflow:hidden}
-.timer-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;background:none;border:0;color:var(--brass);font-size:13px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-align:left}
+.timer{margin-top:8px;border-radius:14px;border:2px solid var(--brass2);background:linear-gradient(#0d0804,#1a1108);box-shadow:inset 0 2px 10px #000;overflow:hidden}
+.timer-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:none;border:0;color:var(--brass);font-size:13px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-align:left}
 .timer-head .ti{font-family:"Courier New",ui-monospace,monospace;font-size:13px;letter-spacing:.02em;text-transform:none;color:#8f7a55;white-space:nowrap}
 .timer.active .timer-head .ti{color:var(--amber)}
 .tpane[hidden]{display:none}
 .modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)}
 .modal[hidden]{display:none}
-.sheet{margin:auto;width:100%;max-width:400px;max-height:90vh;overflow:auto;border-radius:18px;padding:16px;border:2px solid var(--brass2);
+.sheet{margin:auto;width:100%;max-width:400px;max-height:90vh;overflow:auto;border-radius:18px;padding:22px 20px;border:2px solid var(--brass2);
   background:linear-gradient(160deg,#3a2415,#1f130a);box-shadow:0 20px 50px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.1)}
-.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .sheet-head h2{margin:0;font-family:Georgia,serif;font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass)}
 .x{width:34px;height:34px;border-radius:50%;border:1px solid #6b4f1e;background:#1c120a;color:#c8b48a;font-size:15px;cursor:pointer}
-.tstat{min-height:18px;margin-bottom:10px;font-family:"Courier New",ui-monospace,monospace;font-size:14px;color:var(--amber)}
-.seg{display:flex;gap:6px;margin-bottom:12px}
+.tstat{min-height:18px;margin-bottom:16px;font-family:"Courier New",ui-monospace,monospace;font-size:14px;color:var(--amber)}
+.seg{display:flex;gap:8px;margin-bottom:20px}
 .segb{flex:1;padding:8px 6px;border-radius:999px;border:1px solid #5d3b22;background:#1c120a;color:#c8b48a;font-size:13px;cursor:pointer}
 .segb.active{background:var(--brass);color:#2a1a07;border-color:var(--brass);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
@@ -134,16 +136,16 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .tfield{display:flex;align-items:center;gap:8px;font-size:13px;color:#b9a47c}
 .tfield input{width:110px;padding:8px 10px;border-radius:10px;border:1px solid #5d3b22;background:#150d07;color:var(--ink);font-size:15px;outline:none;color-scheme:dark}
 .tfield input:focus{border-color:var(--brass)}
-.trow{display:flex;gap:8px;margin-top:12px}
+.trow{display:flex;gap:10px;margin-top:22px}
 .tact{flex:1;padding:10px;border-radius:999px;border:0;background:var(--brass);color:#2a1a07;font-weight:600;font-size:14px;cursor:pointer}
 .tact.ghost{background:#1c120a;color:#c8b48a;border:1px solid #5d3b22;font-weight:400}
-.tmsg{min-height:16px;margin-top:8px;font-size:12px;color:#b9a47c}
+.tmsg{min-height:16px;margin-top:14px;font-size:12px;color:#b9a47c}
 
 .chips{justify-content:center}
 .tfield{justify-content:center}
 .tstat,.tmsg{text-align:center}
-.drow{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
-.drow input[type=range]{flex:1;min-width:0}
+.drow{display:flex;align-items:center;gap:12px;margin:4px 0 22px}
+.drow input[type=range]{flex:1;min-width:0;background:linear-gradient(90deg,var(--brass) 0 var(--p,40%),#1a1108 var(--p,40%) 100%)}
 .dval{min-width:64px;text-align:right;font-family:"Courier New",ui-monospace,monospace;color:var(--amber);font-size:14px;white-space:nowrap}
 
 /* Daftar */
@@ -201,7 +203,6 @@ footer a{color:#a8925f}
       <button class="btn" id="prev" aria-label="Stasiun sebelumnya">◀</button>
       <button class="btn power" id="power" aria-label="Nyalakan atau matikan">▶</button>
       <button class="btn" id="next" aria-label="Stasiun berikutnya">▶</button>
-      <div class="vol"><span aria-hidden="true">🔈</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
     </div>
 
     <div class="timer" id="timer">
@@ -217,6 +218,8 @@ footer a{color:#a8925f}
     <input id="search" type="search" placeholder="Cari stasiun…" autocomplete="off">
   </div>
   <ul class="list" id="list"></ul>
+
+  <footer>by lptech v1.1.0</footer>
 </div>
 
 <div class="modal" id="tModal" hidden role="dialog" aria-modal="true" aria-labelledby="tTitle">
@@ -228,19 +231,10 @@ footer a{color:#a8925f}
       <button class="segb" id="mClock">Jam tertentu</button>
     </div>
     <div class="tpane" id="pDur">
-      <div class="chips" id="chips">
-        <button class="chip" data-min="15">15 mnt</button>
-        <button class="chip active" data-min="30">30 mnt</button>
-        <button class="chip" data-min="45">45 mnt</button>
-        <button class="chip" data-min="60">60 mnt</button>
-        <button class="chip" data-min="90">90 mnt</button>
-        <button class="chip" data-min="120">2 jam</button>
-      </div>
       <div class="drow">
-        <input type="range" id="durSlider" min="1" max="120" step="1" value="30" aria-label="Durasi dalam menit">
-        <span class="dval" id="durVal">30 mnt</span>
+        <input type="range" id="durSlider" min="1" max="120" step="1" value="45" aria-label="Durasi dalam menit">
       </div>
-      <label class="tfield">Isi manual <input type="number" id="durFree" min="1" max="120" step="1" inputmode="numeric" value="30"> menit</label>
+      <label class="tfield">Isi manual <input type="number" id="durFree" min="1" max="720" step="1" inputmode="numeric" value="45"> menit</label>
     </div>
     <div class="tpane" id="pClock" hidden>
       <label class="tfield">Mati pukul <input type="time" id="clockIn" value="22:30"></label>
@@ -249,7 +243,7 @@ footer a{color:#a8925f}
       <button class="tact" id="tStart">Mulai</button>
       <button class="tact ghost" id="tCancel">Batalkan timer</button>
     </div>
-    <div class="tmsg" id="tMsg">Volume memudar pelan selama 30 detik terakhir sebelum radio mati.</div>
+    <div class="tmsg" id="tMsg"></div>
   </div>
 </div>
 
@@ -261,19 +255,19 @@ var MIRRORS=['https://de1.api.radio-browser.info','https://de2.api.radio-browser
 
 var $=function(id){return document.getElementById(id)};
 var radioEl=$('radio'),dial=$('dial'),track=$('track'),led=$('led'),nameEl=$('name'),statusEl=$('status'),
-    lamp=$('lamp'),lampTxt=$('lampTxt'),powerBtn=$('power'),listEl=$('list'),search=$('search'),volEl=$('vol');
+    lamp=$('lamp'),lampTxt=$('lampTxt'),powerBtn=$('power'),listEl=$('list'),search=$('search');
 
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
 var stations=[], apiBase=MIRRORS[0], loaded=false, loadFailed=false;
 var freq=lsGet('rfm_freq',98.0), on=false, lockedIdx=-1, current=-1, state='idle', tol=0.15;
-var favs=new Set(lsGet('rfm_favs',[])), tab='all', vol=lsGet('rfm_vol',0.8);
+var favs=new Set(lsGet('rfm_favs',[])), tab='all', vol=1;
 var winW=dial.clientWidth||320, tuneT=null, connT=null, animId=0;
 var fadeMul=1; /* pengali volume saat fade timer */
 var scanning=false, scanId=0; /* mode cari stasiun otomatis */
 
-var audio=new Audio(); audio.preload='none'; audio.volume=vol; volEl.value=vol;
+var audio=new Audio(); audio.preload='none'; audio.volume=vol;
 
 /* ---------- Suara statis ---------- */
 var ctx=null, noiseGain=null;
@@ -423,9 +417,6 @@ powerBtn.addEventListener('click',function(){
   if(!loaded&&!loadFailed) return;
   setPower(!on);
 });
-volEl.addEventListener('input',function(){
-  vol=parseFloat(volEl.value);audio.volume=vol*fadeMul;lsSet('rfm_vol',vol);updateNoise();
-});
 
 function pool(){
   var p=tab==='fav'?stations.filter(function(s){return favs.has(s.id)}):stations;
@@ -453,6 +444,7 @@ if('mediaSession' in navigator){
     navigator.mediaSession.setActionHandler('pause',function(){setPower(false)});
     navigator.mediaSession.setActionHandler('nexttrack',function(){step(1)});
     navigator.mediaSession.setActionHandler('previoustrack',function(){step(-1)});
+    navigator.mediaSession.setActionHandler('stop',function(){setPower(false)});
   }catch(_){}
 }
 
@@ -473,6 +465,9 @@ function updateUI(){
   else if(state==='error') st='Siaran tidak bisa diputar. Coba stasiun lain.';
   else st='';
   statusEl.textContent=st;
+  if('mediaSession' in navigator){
+    try{navigator.mediaSession.playbackState=(on&&state==='playing')?'playing':(on?'paused':'none')}catch(_){}
+  }
   var lc=on&&s&&state==='playing'?'playing':(on&&s&&state==='connecting'?'connecting':'');
   lamp.className='lamp '+lc;
   lampTxt.textContent=lc==='playing'?'Live':(lc==='connecting'?'Tunggu':(on?'Siap':'Off'));
@@ -557,7 +552,7 @@ function cleanName(raw){
 }
 
 /* ---------- Timer tidur ---------- */
-var FADE_MS=30000, timerEnd=0, timerIv=null, tMode='dur', tMin=30, tDone=false;
+var FADE_MS=30000, timerEnd=0, timerIv=null, tMode='dur', tMin=lsGet('rfm_dur',45), tDone=false;
 var timerEl=$('timer'),tToggle=$('timerToggle'),tModal=$('tModal'),tStat=$('tStat'),tInfo=$('timerInfo'),tMsg=$('tMsg'),
     durFree=$('durFree'),clockIn=$('clockIn');
 function pad2(n){return (n<10?'0':'')+n}
@@ -614,34 +609,28 @@ tModal.addEventListener('click',function(e){if(e.target===tModal) closeModal()})
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!tModal.hidden) closeModal()});
 $('mDur').addEventListener('click',function(){setMode('dur')});
 $('mClock').addEventListener('click',function(){setMode('clock')});
-var DUR_MAX=120;
-var durSlider=$('durSlider'), durVal=$('durVal');
+var DUR_MAX=120, DUR_MAX_MANUAL=720;
+var durSlider=$('durSlider');
+if(!(tMin>=1&&tMin<=DUR_MAX_MANUAL)) tMin=45;
 function setDur(m){
   tMin=m;
   durFree.value=String(m);
-  durSlider.value=String(m);
-  durVal.textContent=m+' mnt';
-  var all=$('chips').children;
-  for(var i=0;i<all.length;i++) all[i].classList.toggle('active',+all[i].getAttribute('data-min')===m);
+  var sm=Math.min(m,DUR_MAX);
+  durSlider.value=String(sm);
+  durSlider.style.setProperty('--p',((sm-1)/(DUR_MAX-1)*100)+'%');
+  lsSet('rfm_dur',m);
 }
-$('chips').addEventListener('click',function(e){
-  var c=e.target.closest?e.target.closest('.chip'):null;if(!c) return;
-  setDur(parseInt(c.getAttribute('data-min'),10));
-});
 durSlider.addEventListener('input',function(){setDur(parseInt(durSlider.value,10))});
 durFree.addEventListener('input',function(){
   var v=parseInt(durFree.value,10);
-  if(!isNaN(v)&&v>=1&&v<=DUR_MAX){
-    tMin=v;durSlider.value=String(v);durVal.textContent=v+' mnt';
-    var all=$('chips').children;
-    for(var i=0;i<all.length;i++) all[i].classList.toggle('active',+all[i].getAttribute('data-min')===v);
-  }
+  if(!isNaN(v)&&v>=1&&v<=DUR_MAX_MANUAL) setDur(v);
 });
+setDur(tMin);
 $('tStart').addEventListener('click',function(){
   var ms=0;
   if(tMode==='dur'){
     var mnt=parseInt(durFree.value,10);
-    if(isNaN(mnt)||mnt<1||mnt>DUR_MAX){tMsg.textContent='Durasi harus 1\u2013'+DUR_MAX+' menit.';return}
+    if(isNaN(mnt)||mnt<1||mnt>DUR_MAX_MANUAL){tMsg.textContent='Durasi harus 1\u2013'+DUR_MAX_MANUAL+' menit.';return}
     ms=mnt*60000;
   } else {
     var v=clockIn.value;
@@ -657,7 +646,7 @@ $('tStart').addEventListener('click',function(){
 });
 $('tCancel').addEventListener('click',function(){
   var was=!!timerEnd;cancelTimer();tDone=false;renderTimer(0);
-  tMsg.textContent=was?'Timer dibatalkan.':'Volume memudar pelan selama 30 detik terakhir sebelum radio mati.';
+  tMsg.textContent=was?'Timer dibatalkan.':'';
   if(was) closeModal();
 });
 document.addEventListener('visibilitychange',function(){if(timerEnd) tick()});
