@@ -389,7 +389,7 @@ function clamp(f){return Math.max(MIN+0.5,Math.min(MAX-0.5,f))}
 function setFreq(f){
   freq=clamp(f);
   track.style.transform='translateX('+(winW/2-(freq-MIN)*PPM)+'px)';
-  led.firstChild.nodeValue=freq.toFixed(1);
+  led.firstChild.nodeValue=direct>=0?'-':freq.toFixed(1);
   dial.setAttribute('aria-valuenow',freq.toFixed(1));
   var best=-1,bd=1e9;
   for(var i=0;i<stations.length;i++){if(!stations[i].f) continue;var d=Math.abs(stations[i].f-freq);if(d<bd){bd=d;best=i}}
@@ -657,6 +657,7 @@ function updateUI(){
   else { powerBtn.textContent=(on&&state!=='paused')?'■':'▶'; }
   var s=lockedIdx>=0?stations[lockedIdx]:(direct>=0?stations[direct]:null);
   nameEl.textContent=s?s.name:(on&&loaded?'— Mencari sinyal —':'\u00a0');
+  led.firstChild.nodeValue=direct>=0?'-':freq.toFixed(1);
   marquee(nameEl);
   var st;
   if(!loaded&&!loadFailed) st='Memuat stasiun…';
@@ -1001,9 +1002,9 @@ function maybeShowPwa(){
     if(deferredPwa&&!installed&&!donasiOpen){
       pwaDone=true;
       ipwa.hidden=false;
-      pwaHideT=setTimeout(hidePwa,3000);
+      pwaHideT=setTimeout(hidePwa,5000);
     }
-  },3000);
+  },5000);
 }
 window.addEventListener('beforeinstallprompt',function(e){
   e.preventDefault(); deferredPwa=e; maybeShowPwa();
