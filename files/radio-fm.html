@@ -173,14 +173,15 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   flex:1;min-width:0;padding:8px 12px;border-radius:999px;border:1px solid #5d3b22;background:#150d07;color:var(--ink);font-size:14px;outline:none;
 }
 #search:focus{border-color:var(--brass)}
-.fwrap{position:relative;flex:0 0 auto}
+.fwrap{position:relative;flex:0 0 112px;width:112px}
+#filterBtn{width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px;padding-right:8px}
 .fdrop{position:absolute;top:calc(100% + 6px);left:0;width:100%;max-height:260px;overflow-y:auto;z-index:40;padding:6px;border-radius:12px;border:1px solid var(--brass2);background:linear-gradient(160deg,#3a2415,#1f130a);box-shadow:0 12px 26px rgba(0,0,0,.7)}
 .fdrop[hidden]{display:none}
 .fitem{display:block;width:100%;margin:2px 0;padding:8px 10px;border:0;border-radius:8px;background:none;color:#c8b48a;font-size:12px;line-height:1.3;text-align:left;cursor:pointer;white-space:normal}
 .fitem:hover{background:#2a1a0c}
 .fitem.active{color:var(--amber);background:#26180a}
 .fstat{flex:none;font-size:12px;color:#9c8a68;margin:-4px 4px 8px}
-.list{list-style:none;margin:0;padding:0 0 12px;display:grid;align-content:start;gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.list{list-style:none;margin:0;padding:0 0 12px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px;flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .item{
   display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;cursor:pointer;
   background:#1a1008;border:1px solid #2f1f12;
@@ -188,7 +189,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .item:hover{border-color:#5d3b22}
 .item.active{border-color:var(--amber);background:#26180a;box-shadow:0 0 0 1px rgba(255,179,71,.25)}
 .item .f{font-family:"Courier New",monospace;font-weight:700;color:var(--amber);width:50px;flex:none;font-size:15px}
-.item .t{flex:1;min-width:0}
+.item .t{flex:1;min-width:0;overflow:hidden}
 .item .n{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .s{font-size:12px;color:#9c8a68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .star{background:none;border:0;font-size:22px;line-height:1;color:#5b4a2c;cursor:pointer;padding:6px}
@@ -765,9 +766,9 @@ function pool(){
   return p.length?p:dial;
 }
 function filterOptions(){
-  var opts=[{label:'Semua',type:'all'},{label:'★ Favorit',type:'fav'},{label:'Populer',type:'popular'},{label:'Ada frekuensi',type:'freq'},{label:'Tanpa frekuensi',type:'nofreq'}];
+  var opts=[{label:'Semua',type:'all'},{label:'★ Favorit',type:'fav'},{label:'Populer',type:'popular'},{label:'Ada MHz',type:'freq'},{label:'Tanpa MHz',type:'nofreq'}];
   var cnt={};
-  stations.forEach(function(x){ x.tags.split(',').forEach(function(t){ t=t.trim(); if(t.length>1) cnt[t]=(cnt[t]||0)+1; }); });
+  stations.forEach(function(x){ x.tags.split(',').forEach(function(t){ t=t.trim(); if(t.length>1&&t.length<=12) cnt[t]=(cnt[t]||0)+1; }); });
   Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,8).forEach(function(t){
     opts.push({label:t.charAt(0).toUpperCase()+t.slice(1),type:'tag',value:t});
   });
