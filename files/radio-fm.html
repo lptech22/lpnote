@@ -126,6 +126,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .timer-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:none;border:0;color:var(--brass);font-size:13px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-align:left}
 .timer-head .ti{font-family:"Courier New",ui-monospace,monospace;font-size:13px;letter-spacing:.02em;text-transform:none;color:#8f7a55;white-space:nowrap}
 .timer.active .timer-head .ti{color:var(--amber)}
+.timer.active{animation:blink-border 1.6s ease-in-out infinite}
+@keyframes blink-border{0%,100%{border-color:var(--brass2)}50%{border-color:var(--amber)}}
 .tpane[hidden]{display:none}
 .modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)}
 .modal[hidden]{display:none}
@@ -156,6 +158,10 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .drow input[type=range]{flex:1;min-width:0;background:linear-gradient(90deg,var(--brass) 0 var(--p,40%),#1a1108 var(--p,40%) 100%)}
 .dval{min-width:64px;text-align:right;font-family:"Courier New",ui-monospace,monospace;color:var(--amber);font-size:14px;white-space:nowrap}
 
+.toast{position:fixed;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translate(-50%,14px);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:60;
+  padding:10px 18px;border-radius:999px;border:1.5px solid var(--brass2);background:linear-gradient(160deg,#3a2415,#1f130a);color:var(--amber);font-size:13px;letter-spacing:.04em;white-space:nowrap;
+  box-shadow:0 10px 26px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.1)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 /* Daftar */
 .tabs{display:flex;gap:8px;margin:16px 0 10px;flex:none}
 .tab{
@@ -221,9 +227,8 @@ footer a{color:#a8925f}
   </div>
 
   <div class="tabs">
-    <button class="tab active" id="tabAll">Semua</button>
-    <button class="tab" id="tabFav">★ Favorit</button>
     <input id="search" type="search" placeholder="Cari stasiun…" autocomplete="off">
+    <button class="tab active" id="filterBtn">Filter</button>
   </div>
   <ul class="list" id="list"></ul>
 
@@ -255,6 +260,8 @@ footer a{color:#a8925f}
   </div>
 </div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 (function(){
 'use strict';
@@ -272,7 +279,7 @@ var stations=[], apiBase=MIRRORS[0], loaded=false, loadFailed=false;
 var freq=lsGet('rfm_freq',98.0), on=false, lockedIdx=-1, current=-1, state='idle', tol=0.15;
 var favs=new Set(lsGet('rfm_favs',[])), tab='all', vol=1;
 var winW=dial.clientWidth||320, tuneT=null, connT=null, animId=0;
-var fadeMul=1, buffering=false; /* pengali volume saat fade timer */
+var fadeMul=1, buffering=false, direct=-1; /* pengali volume saat fade timer */
 var scanning=false, scanId=0; /* mode cari stasiun otomatis */
 
 var audio=new Audio(); audio.preload='none'; audio.volume=vol;
@@ -308,6 +315,7 @@ function buildDial(){
   }
   s+='<line x1="0" y1="'+(H-34)+'" x2="'+W+'" y2="'+(H-34)+'" stroke="rgba(255,200,120,.25)"/>';
   for(var i=0;i<stations.length;i++){
+    if(!stations[i].f) continue;
     var sx=(stations[i].f-MIN)*PPM;
     s+='<circle class="dot" data-i="'+i+'" cx="'+sx+'" cy="'+(H-20)+'" r="4" fill="#ffb347" opacity=".75"/>';
   }
@@ -323,7 +331,7 @@ function setFreq(f){
   led.firstChild.nodeValue=freq.toFixed(1);
   dial.setAttribute('aria-valuenow',freq.toFixed(1));
   var best=-1,bd=1e9;
-  for(var i=0;i<stations.length;i++){var d=Math.abs(stations[i].f-freq);if(d<bd){bd=d;best=i}}
+  for(var i=0;i<stations.length;i++){if(!stations[i].f) continue;var d=Math.abs(stations[i].f-freq);if(d<bd){bd=d;best=i}}
   var idx=(best>=0&&bd<=tol)?best:-1;
   if(idx!==lockedIdx){lockedIdx=idx;updateUI();schedule()}
   updateSignal();
@@ -332,7 +340,7 @@ function schedule(){
   clearTimeout(tuneT);
   tuneT=setTimeout(function(){
     if(!on||isScanning()) return;
-    if(lockedIdx>=0) play(lockedIdx); else stopStream();
+    if(lockedIdx>=0) play(lockedIdx); else if(direct<0) stopStream();
   },250);
 }
 function animateTo(target,ms,done){
@@ -348,6 +356,7 @@ function animateTo(target,ms,done){
 function isScanning(){return scanning&&scanId===animId}
 function seek(i){
   if(i<0) return;
+  leaveDirect();
   if(!on){on=true;initAudio()}
   var dist=Math.abs(stations[i].f-freq), ms=Math.max(700,Math.min(3200,dist*300));
   clearTimeout(tuneT); stopStream();
@@ -359,6 +368,7 @@ function seek(i){
 /* drag */
 var dragging=false,sx=0,sf=0;
 dial.addEventListener('pointerdown',function(e){
+  leaveDirect();
   dragging=true;sx=e.clientX;sf=freq;animId++;
   try{dial.setPointerCapture(e.pointerId)}catch(_){}
   if(on) initAudio();
@@ -371,12 +381,14 @@ function endDrag(){ if(dragging){dragging=false;lsSet('rfm_freq',freq);schedule(
 dial.addEventListener('pointerup',endDrag);
 dial.addEventListener('pointercancel',endDrag);
 dial.addEventListener('wheel',function(e){
+  leaveDirect();
   e.preventDefault();animId++;
   var d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
   setFreq(freq+d*0.01);lsSet('rfm_freq',freq);
 },{passive:false});
 dial.addEventListener('keydown',function(e){
   var step=e.shiftKey?0.5:0.1;
+  leaveDirect();
   if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();animId++;setFreq(freq+step);lsSet('rfm_freq',freq)}
   else if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();animId++;setFreq(freq-step);lsSet('rfm_freq',freq)}
 });
@@ -398,7 +410,7 @@ function makeArt(s){
     g.fillText('RADIO FM INTERNET',256,116);
     g.fillStyle='#ffb347';g.shadowColor='rgba(255,170,60,.6)';g.shadowBlur=24;
     g.font='bold 150px "Courier New", monospace';
-    g.fillText(s.f.toFixed(1),256,266);
+    g.fillText(s.f?s.f.toFixed(1):'LIVE',256,266);
     g.shadowBlur=0;
     g.fillStyle='#f3e3c3';g.font='600 40px system-ui, sans-serif';
     var nm=s.name;
@@ -420,7 +432,7 @@ function play(i){
   if(p&&p.catch) p.catch(function(err){ if(err&&err.name!=='AbortError') fail() });
   try{fetch(apiBase+'/json/url/'+encodeURIComponent(s.id)).catch(function(){})}catch(_){}
   if('mediaSession' in navigator){
-    try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio FM Internet · '+s.f.toFixed(1)+' MHz',album:'Stasiun Indonesia',artwork:makeArt(s)||[]})}catch(_){}
+    try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio FM Internet · '+(s.f?s.f.toFixed(1)+' MHz':'Streaming'),album:'Stasiun Indonesia',artwork:makeArt(s)||[]})}catch(_){}
   }
 }
 function stopStream(){
@@ -441,9 +453,9 @@ function setPower(v){
   on=v;
   if(on){
     initAudio();
-    if(lockedIdx>=0) play(lockedIdx);
+    if(lockedIdx>=0) play(lockedIdx); else if(direct>=0) play(direct);
   } else {
-    clearTimeout(tuneT); stopStream();
+    clearTimeout(tuneT); direct=-1; stopStream();
     cancelTimer();
   }
   updateUI();
@@ -453,10 +465,6 @@ powerBtn.addEventListener('click',function(){
   setPower(!on);
 });
 
-function pool(){
-  var p=tab==='fav'?stations.filter(function(s){return favs.has(s.id)}):stations;
-  return p.length?p:stations;
-}
 function step(dir){
   if(!stations.length) return;
   var p=pool(),t=null,i;
@@ -469,8 +477,10 @@ $('prev').addEventListener('click',function(){step(-1)});
 
 function selectStation(i){
   if(i<0) return;
+  var st=stations[i];
   if(!on){on=true;initAudio()}
-  animateTo(stations[i].f,450);
+  if(st.f){ direct=-1; animateTo(st.f,450); }
+  else { direct=i; lockedIdx=-1; clearTimeout(tuneT); play(i); }
   updateUI();
 }
 if('mediaSession' in navigator){
@@ -488,7 +498,7 @@ function updateUI(){
   radioEl.classList.toggle('on',on);
   if(!loaded&&!loadFailed){ if(!powerBtn.querySelector('.spin')) powerBtn.innerHTML='<span class="spin"></span>'; }
   else { powerBtn.textContent=on?'■':'▶'; }
-  var s=lockedIdx>=0?stations[lockedIdx]:null;
+  var s=lockedIdx>=0?stations[lockedIdx]:(direct>=0?stations[direct]:null);
   nameEl.textContent=s?s.name:(on&&loaded?'— Mencari sinyal —':'\u00a0');
   var st;
   if(!loaded&&!loadFailed) st='Memuat stasiun…';
@@ -515,7 +525,8 @@ function updateUI(){
   }
   var items=listEl.children;
   for(var j=0;j<items.length;j++){
-    items[j].classList.toggle('active',(+items[j].getAttribute('data-i'))===lockedIdx);
+    var di=+items[j].getAttribute('data-i');
+    items[j].classList.toggle('active',di===lockedIdx||di===direct);
   }
   updateNoise();
   updateSignal();
@@ -525,7 +536,8 @@ function updateSignal(){
   var el=$('sig'); if(!el) return;
   var bars=el.children, lvl=0;
   var s=lockedIdx>=0?stations[lockedIdx]:null;
-  if(on&&s&&state!=='error'){
+  if(on&&direct>=0&&state!=='error'){ lvl=state==='playing'?4:(state==='connecting'?2:0); }
+  else if(on&&s&&state!=='error'){
     var r=Math.abs(freq-s.f)/Math.max(tol,0.01);
     lvl=r<0.25?4:r<0.5?3:r<0.8?2:1;
     if(buffering&&lvl>1) lvl--;
@@ -546,11 +558,11 @@ function renderList(){
   if(!loaded){return}
   var q=search.value.trim().toLowerCase(),n=0;
   stations.forEach(function(s,i){
-    if(tab==='fav'&&!favs.has(s.id)) return;
+    if(!matchFilter(s)) return;
     if(q&&s.name.toLowerCase().indexOf(q)<0&&s.tags.toLowerCase().indexOf(q)<0) return;
     n++;
     var li=document.createElement('li');li.className='item';li.setAttribute('data-i',i);
-    var f=document.createElement('div');f.className='f';f.textContent=s.f.toFixed(1);
+    var f=document.createElement('div');f.className='f';f.textContent=s.f?s.f.toFixed(1):'—';
     var t=document.createElement('div');t.className='t';
     var nm=document.createElement('div');nm.className='n';nm.textContent=s.name;
     var sub=document.createElement('div');sub.className='s';
@@ -570,16 +582,11 @@ function renderList(){
   });
   if(!n){
     var e=document.createElement('li');e.className='empty';
-    e.textContent=tab==='fav'&&!q?'Belum ada favorit. Ketuk ☆ pada stasiun.':'Stasiun tidak ditemukan.';
+    e.textContent=filter.type==='fav'&&!q?'Belum ada favorit. Ketuk ☆ pada stasiun.':'Stasiun tidak ditemukan.';
     listEl.appendChild(e);
   }
   updateUI();
 }
-function setTab(t){
-  tab=t;$('tabAll').classList.toggle('active',t==='all');$('tabFav').classList.toggle('active',t==='fav');renderList();
-}
-$('tabAll').addEventListener('click',function(){setTab('all')});
-$('tabFav').addEventListener('click',function(){setTab('fav')});
 search.addEventListener('input',renderList);
 
 /* ---------- Nama stasiun ---------- */
@@ -656,7 +663,7 @@ function closeModal(){tModal.hidden=true;tToggle.focus()}
 tToggle.addEventListener('click',openModal);
 $('tClose').addEventListener('click',closeModal);
 tModal.addEventListener('click',function(e){if(e.target===tModal) closeModal()});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!tModal.hidden) closeModal()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!tModal.hidden) closeModal();});
 $('mDur').addEventListener('click',function(){setMode('dur')});
 $('mClock').addEventListener('click',function(){setMode('clock')});
 var DUR_MAX=120, DUR_MAX_MANUAL=720;
@@ -701,6 +708,59 @@ $('tCancel').addEventListener('click',function(){
 });
 document.addEventListener('visibilitychange',function(){if(timerEnd) tick()});
 
+/* ---------- Frekuensi dari nama stasiun ---------- */
+function parseFreq(name){
+  var n=String(name||''), m=n.match(/(?<![\d.,])(8[7-9]|9\d|10[0-8])[.,](\d)(?!\d)/);
+  var f=m?parseFloat(m[1]+'.'+m[2]):NaN;
+  if(!m){
+    m=n.match(/(?<![\d.,])(8[7-9]|9\d|10[0-8])\s*(FM|MHz)\b/i);
+    f=m?parseFloat(m[1]):NaN;
+  }
+  return (f>=MIN&&f<=MAX)?Math.round(f*10)/10:0;
+}
+/* ---------- Filter ---------- */
+function leaveDirect(){ if(direct>=0){ direct=-1; stopStream(); } }
+var filter={type:'all',value:'',label:'Semua'}, filterList=[], filterIdx=0, popularSet={};
+var toastEl=$('toast'), toastT=null;
+function matchFilter(s){
+  var t=filter.type;
+  if(t==='fav') return favs.has(s.id);
+  if(t==='popular') return !!popularSet[s.id];
+  if(t==='freq') return !!s.f;
+  if(t==='nofreq') return !s.f;
+  if(t==='tag') return s.tags.split(',').indexOf(filter.value)>=0;
+  return true;
+}
+function pool(){
+  var dial=stations.filter(function(x){return x.f});
+  var p=filter.type==='fav'?dial.filter(function(x){return favs.has(x.id)}):dial;
+  return p.length?p:dial;
+}
+function filterOptions(){
+  var opts=[{label:'Semua',type:'all'},{label:'★ Favorit',type:'fav'},{label:'Populer',type:'popular'},{label:'Ada frekuensi',type:'freq'},{label:'Tanpa frekuensi',type:'nofreq'}];
+  var cnt={};
+  stations.forEach(function(x){ x.tags.split(',').forEach(function(t){ t=t.trim(); if(t.length>1) cnt[t]=(cnt[t]||0)+1; }); });
+  Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,8).forEach(function(t){
+    opts.push({label:t.charAt(0).toUpperCase()+t.slice(1),type:'tag',value:t});
+  });
+  return opts;
+}
+function showToast(msg){
+  toastEl.textContent=msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastT);
+  toastT=setTimeout(function(){toastEl.classList.remove('show')},1900);
+}
+function cycleFilter(){
+  if(!filterList.length){ showToast('Stasiun belum dimuat'); return; }
+  filterIdx=(filterIdx+1)%filterList.length;
+  filter=filterList[filterIdx];
+  renderList();
+  var n=stations.filter(matchFilter).length;
+  showToast('Filter aktif: '+filter.label+' · '+n+' stasiun');
+}
+$('filterBtn').addEventListener('click',cycleFilter);
+
 /* ---------- Muat stasiun ---------- */
 function fetchStations(){
   var i=0;
@@ -719,22 +779,25 @@ function fetchStations(){
 function init(){
   loaded=false;loadFailed=false;updateUI();renderList();
   fetchStations().then(function(data){
-    var seen={},out=[];
+    var seen={},seenF={},out=[];
     data.forEach(function(s){
       var url=s.url_resolved||'';
       var nm=cleanName(s.name);
       var key=nm.toLowerCase();
-      if(!key||seen[key]||url.indexOf('https://')!==0||s.hls===1) return;
-      seen[key]=1;
-      out.push({id:s.stationuuid,name:nm,url:url,tags:(s.tags||'').toLowerCase(),bitrate:s.bitrate||0,codec:s.codec||''});
+      var f=parseFreq(nm);
+      if(!key||seen[key]||(f&&seenF[f])||url.indexOf('https://')!==0||s.hls===1) return;
+      seen[key]=1;if(f) seenF[f]=1;
+      out.push({id:s.stationuuid,name:nm,url:url,tags:(s.tags||'').toLowerCase(),bitrate:s.bitrate||0,codec:s.codec||'',f:f||null,votes:s.votes||0});
     });
-    out=out.slice(0,40);
-    var n=out.length,step=n>1?19.5/(n-1):0;
-    out.forEach(function(s,k){s.f=Math.round((88+k*step)*10)/10;if(n===1)s.f=98.0});
-    stations=out;tol=Math.min(0.15,(step||1)/2.2);
-    loaded=true;loadFailed=n===0;
+    out.sort(function(a,b){ if(a.f&&b.f) return a.f-b.f; return (b.f?1:0)-(a.f?1:0); });
+    stations=out;tol=0.1;
+    popularSet={};
+    stations.slice().sort(function(a,b){return b.votes-a.votes}).slice(0,20).forEach(function(x){popularSet[x.id]=1});
+    filterList=filterOptions();filterIdx=0;filter=filterList[0]||filter;
+    loaded=true;loadFailed=stations.length===0;
     buildDial();winW=dial.clientWidth||winW;
-    if(freq<MIN||freq>MAX||isNaN(freq)) freq=stations[0]?stations[0].f:98.0;
+    var fst=stations.filter(function(x){return x.f})[0];
+    if(freq<MIN||freq>MAX||isNaN(freq)) freq=fst?fst.f:98.0;
     lockedIdx=-2;setFreq(freq);
     renderList();updateUI();
   }).catch(function(){loadFailed=true;loaded=false;updateUI();renderList()});
