@@ -107,6 +107,14 @@ h1 small{display:block;font-size:11px;letter-spacing:.2em;color:#8f7a55;font-wei
 }
 .btn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(0,0,0,.6)}
 .btn.power{width:56px;height:56px;font-size:20px}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(42,26,7,.25);border-top-color:#2a1a07;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rside{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.sig{display:flex;align-items:flex-end;gap:3px;height:14px}
+.sig i{width:4px;border-radius:1px;background:#3a2a14;box-shadow:inset 0 1px 1px #000}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:7px}.sig i:nth-child(3){height:10px}.sig i:nth-child(4){height:14px}
+.sig.good{--c:#6fcf5a}.sig.mid{--c:#ffb347}.sig.low{--c:#ff4a2e}
+.sig i.on{background:var(--c);box-shadow:0 0 6px var(--c)}
 .radio.on .btn.power{background:radial-gradient(circle at 35% 30%,#ffd98a,#f0a030 50%,#9a5f10);box-shadow:0 0 16px rgba(255,170,60,.5),0 4px 8px rgba(0,0,0,.55)}
 .vol{display:flex;align-items:center;gap:8px;flex:1 1 150px;min-width:140px;max-width:220px;color:var(--brass);font-size:13px}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:#1a1108;border:1px solid #6b4f1e;outline:none}
@@ -186,7 +194,7 @@ footer a{color:#a8925f}
     <div class="panel">
       <div class="row">
         <div class="led" id="led">98.0<small>MHz</small></div>
-        <div class="lamp" id="lamp"><i></i><span id="lampTxt">Off</span></div>
+        <div class="rside"><div class="lamp" id="lamp"><i></i><span id="lampTxt">Off</span></div><div class="sig" id="sig" aria-live="off"><i></i><i></i><i></i><i></i></div></div>
       </div>
       <div class="name" id="name">&nbsp;</div>
       <div class="status" id="status">Memuat stasiun…</div>
@@ -264,7 +272,7 @@ var stations=[], apiBase=MIRRORS[0], loaded=false, loadFailed=false;
 var freq=lsGet('rfm_freq',98.0), on=false, lockedIdx=-1, current=-1, state='idle', tol=0.15;
 var favs=new Set(lsGet('rfm_favs',[])), tab='all', vol=1;
 var winW=dial.clientWidth||320, tuneT=null, connT=null, animId=0;
-var fadeMul=1; /* pengali volume saat fade timer */
+var fadeMul=1, buffering=false; /* pengali volume saat fade timer */
 var scanning=false, scanId=0; /* mode cari stasiun otomatis */
 
 var audio=new Audio(); audio.preload='none'; audio.volume=vol;
@@ -318,6 +326,7 @@ function setFreq(f){
   for(var i=0;i<stations.length;i++){var d=Math.abs(stations[i].f-freq);if(d<bd){bd=d;best=i}}
   var idx=(best>=0&&bd<=tol)?best:-1;
   if(idx!==lockedIdx){lockedIdx=idx;updateUI();schedule()}
+  updateSignal();
 }
 function schedule(){
   clearTimeout(tuneT);
@@ -424,8 +433,8 @@ function fail(){
   audio.pause(); audio.removeAttribute('src'); try{audio.load()}catch(_){}
   state='error'; updateUI();
 }
-audio.addEventListener('playing',function(){clearTimeout(connT);state='playing';updateUI()});
-audio.addEventListener('waiting',function(){if(audio.getAttribute('src')){state='connecting';updateUI()}});
+audio.addEventListener('playing',function(){clearTimeout(connT);buffering=false;state='playing';updateUI()});
+audio.addEventListener('waiting',function(){if(audio.getAttribute('src')){buffering=true;state='connecting';updateUI()}});
 audio.addEventListener('error',function(){if(audio.getAttribute('src')) fail()});
 
 function setPower(v){
@@ -477,7 +486,8 @@ if('mediaSession' in navigator){
 /* ---------- UI ---------- */
 function updateUI(){
   radioEl.classList.toggle('on',on);
-  powerBtn.textContent=on?'■':'▶';
+  if(!loaded&&!loadFailed){ if(!powerBtn.querySelector('.spin')) powerBtn.innerHTML='<span class="spin"></span>'; }
+  else { powerBtn.textContent=on?'■':'▶'; }
   var s=lockedIdx>=0?stations[lockedIdx]:null;
   nameEl.textContent=s?s.name:(on&&loaded?'— Mencari sinyal —':'\u00a0');
   var st;
@@ -508,8 +518,22 @@ function updateUI(){
     items[j].classList.toggle('active',(+items[j].getAttribute('data-i'))===lockedIdx);
   }
   updateNoise();
+  updateSignal();
 }
 
+function updateSignal(){
+  var el=$('sig'); if(!el) return;
+  var bars=el.children, lvl=0;
+  var s=lockedIdx>=0?stations[lockedIdx]:null;
+  if(on&&s&&state!=='error'){
+    var r=Math.abs(freq-s.f)/Math.max(tol,0.01);
+    lvl=r<0.25?4:r<0.5?3:r<0.8?2:1;
+    if(buffering&&lvl>1) lvl--;
+  }
+  el.className='sig '+(lvl>=3?'good':lvl===2?'mid':lvl===1?'low':'');
+  for(var i=0;i<bars.length;i++) bars[i].classList.toggle('on',i<lvl);
+  el.setAttribute('aria-label','Kekuatan sinyal '+lvl+' dari 4');
+}
 function renderList(){
   listEl.innerHTML='';
   if(loadFailed){
