@@ -173,6 +173,12 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   flex:1;min-width:0;padding:8px 12px;border-radius:999px;border:1px solid #5d3b22;background:#150d07;color:var(--ink);font-size:14px;outline:none;
 }
 #search:focus{border-color:var(--brass)}
+.fwrap{position:relative;flex:0 0 auto}
+.fdrop{position:absolute;top:calc(100% + 6px);left:0;width:100%;max-height:260px;overflow-y:auto;z-index:40;padding:6px;border-radius:12px;border:1px solid var(--brass2);background:linear-gradient(160deg,#3a2415,#1f130a);box-shadow:0 12px 26px rgba(0,0,0,.7)}
+.fdrop[hidden]{display:none}
+.fitem{display:block;width:100%;margin:2px 0;padding:8px 10px;border:0;border-radius:8px;background:none;color:#c8b48a;font-size:12px;line-height:1.3;text-align:left;cursor:pointer;white-space:normal}
+.fitem:hover{background:#2a1a0c}
+.fitem.active{color:var(--amber);background:#26180a}
 .fstat{flex:none;font-size:12px;color:#9c8a68;margin:-4px 4px 8px}
 .list{list-style:none;margin:0;padding:0 0 12px;display:grid;align-content:start;gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .item{
@@ -229,7 +235,10 @@ footer a{color:#a8925f}
 
   <div class="tabs">
     <input id="search" type="search" placeholder="Cari stasiun…" autocomplete="off">
-    <button class="tab active" id="filterBtn">Filter</button>
+    <div class="fwrap" id="fwrap">
+      <button class="tab active" id="filterBtn" aria-haspopup="listbox">Filter</button>
+      <div class="fdrop" id="fdrop" role="listbox" hidden></div>
+    </div>
   </div>
   <div class="fstat" id="fstat"></div>
   <ul class="list" id="list"></ul>
@@ -302,7 +311,7 @@ function initAudio(){
 }
 function updateNoise(){
   if(!noiseGain) return;
-  var want=on&&(isScanning()||lockedIdx<0||state==='connecting');
+  var want=on&&state!=='paused'&&direct<0&&(isScanning()||lockedIdx<0||state==='connecting');
   noiseGain.gain.setTargetAtTime(want?0.12*vol*fadeMul:0,ctx.currentTime,0.06);
 }
 
@@ -770,15 +779,30 @@ function showToast(msg){
   clearTimeout(toastT);
   toastT=setTimeout(function(){toastEl.classList.remove('show')},1900);
 }
-function cycleFilter(){
-  if(!filterList.length){ showToast('Stasiun belum dimuat'); return; }
-  filterIdx=(filterIdx+1)%filterList.length;
-  filter=filterList[filterIdx];
-  renderList();
-  var n=stations.filter(matchFilter).length;
-  showToast('Filter aktif: '+filter.label+' · '+n+' stasiun');
+function buildDrop(){
+  var d=$('fdrop'); d.innerHTML='';
+  filterList.forEach(function(o,i){
+    var b=document.createElement('button');
+    b.className='fitem'+(i===filterIdx?' active':'');
+    b.setAttribute('role','option');
+    b.textContent=o.label;
+    b.addEventListener('click',function(e){e.stopPropagation();pickFilter(i)});
+    d.appendChild(b);
+  });
 }
-$('filterBtn').addEventListener('click',cycleFilter);
+function pickFilter(i){
+  filterIdx=i; filter=filterList[i];
+  $('fdrop').hidden=true;
+  renderList();
+}
+$('filterBtn').addEventListener('click',function(e){
+  e.stopPropagation();
+  var d=$('fdrop');
+  if(!filterList.length){ showToast('Stasiun belum dimuat'); return; }
+  if(d.hidden){ buildDrop(); d.hidden=false; } else { d.hidden=true; }
+});
+document.addEventListener('click',function(e){ if(!$('fwrap').contains(e.target)) $('fdrop').hidden=true; });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') $('fdrop').hidden=true; });
 
 /* ---------- Muat stasiun ---------- */
 function fetchStations(){
