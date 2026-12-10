@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.3
+
+**Folder**
+- `files/` sekarang bisa berisi folder. Folder tampil di halaman utama sebagai satu item dengan label "folder", dan diketuk untuk membuka daftar isinya di `/?nama-folder`.
+- `/nama-folder` membuka `index.html` atau `index.md` di folder itu.
+- Setiap `.md` atau `.html` di dalam folder menjadi halaman di `/nama-folder/nama-file`. Halaman `.html` juga bisa diakses dengan `.html` di belakangnya, dan diarahkan ke alamat tanpa `.html`.
+- Aset di dalam folder (gambar, css, js, json), termasuk di sub-folder, disalin ke hasil build.
+- Build menolak folder yang punya dua index, atau yang namanya sama dengan file di `files/`. Folder tanpa index dilewati dengan peringatan.
+
+**Halaman utama**
+- Daftar folder menampilkan jumlah file di dalamnya.
+- Tampilan folder punya tombol kembali ke halaman utama, dan judul folder di header.
+- Pencarian dan urutan tetap berfungsi di dalam daftar folder.
+
+**Pengembangan**
+- Versi di footer diperbarui ke v1.3.
+
 ## v1.2
 
 **Build**

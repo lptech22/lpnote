@@ -8,7 +8,8 @@ const IMG = path.join(__dirname, "img");
 const OUT = path.join(__dirname, "dist");
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ALLOWED = [".md", ".html"];
-const VERSION = "1.2";
+const ASSET_EXT = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp", ".css", ".js", ".json"];
+const VERSION = "1.3";
 
 const esc = (s) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -140,11 +141,18 @@ const LANDING_CSS = THEME + `
 .list .empty{grid-column:1/-1;background:none;border:0;box-shadow:none}
 }
 @media (min-width:1200px){.list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.back{flex-shrink:0;display:grid;place-items:center;width:clamp(34px,4.5vw,42px);height:clamp(34px,4.5vw,42px);border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);cursor:pointer}
+.back:active{transform:scale(.92)}
+.back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.back[hidden]{display:none}
 `;
 
 // Script halaman utama: pencarian, urutan, nomor, toast, dan tombol tema.
 const LANDING_JS = `
-const ITEMS = JSON.parse(document.getElementById("data").textContent);
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const folderKey = decodeURIComponent(location.search.replace(/^\\?/, "")).split("&")[0];
+const inFolder = folderKey && Object.prototype.hasOwnProperty.call(DATA.folders, folderKey) ? DATA.folders[folderKey] : null;
+const ITEMS = inFolder ? inFolder.items : DATA.items;
 const MODES = [
   { label: "A–Z", name: "A ke Z", toast: "Urutan: A ke Z" },
   { label: "Z–A", name: "Z ke A", toast: "Urutan: Z ke A" },
@@ -163,6 +171,15 @@ const list = document.getElementById("list");
 const meta = document.getElementById("meta");
 const toastEl = document.getElementById("toast");
 const themeBtn = document.getElementById("theme");
+const backBtn = document.getElementById("back");
+const brandName = document.querySelector(".brand-name");
+const brandSub = document.querySelector(".brand-sub");
+if (inFolder) {
+  document.title = inFolder.title + " · LP Note";
+  backBtn.hidden = false;
+  brandName.textContent = inFolder.title;
+  brandSub.textContent = "Folder";
+}
 let mode = 0;
 let timer = null;
 
@@ -197,13 +214,17 @@ function render() {
   });
   meta.textContent = rows.length + " file · Urut: " + MODES[mode].name;
   if (rows.length === 0) {
-    list.innerHTML = '<li class="empty">' + (ITEMS.length ? "Tidak ada yang cocok." : "Belum ada file di folder files/.") + "</li>";
+    let msg = "Belum ada file di folder files/.";
+    if (ITEMS.length) msg = "Tidak ada yang cocok.";
+    else if (inFolder) msg = "Belum ada file di folder ini.";
+    list.innerHTML = '<li class="empty">' + msg + "</li>";
     return;
   }
   list.innerHTML = rows.map(function (i, n) {
-    return '<li><a href="/' + esc(i.slug) + '"><span class="num">' + (n + 1) + '</span>' +
+    const sub = i.kind === "folder" ? i.count + " file" : "/" + i.slug + " · " + fmt(i.size);
+    return '<li><a href="' + esc(i.href) + '"><span class="num">' + (n + 1) + '</span>' +
       '<span class="info"><span class="name">' + esc(i.title) + '</span>' +
-      '<span class="slug">/' + esc(i.slug) + " · " + fmt(i.size) + "</span></span>" +
+      '<span class="slug">' + esc(sub) + "</span></span>" +
       '<span class="tag">' + esc(i.type) + "</span></a></li>";
   }).join("");
 }
@@ -413,16 +434,10 @@ function viewerPage(base, file, md) {
 </script>`);
 }
 
-function landingPage(items) {
-  const data = items.map((i) => ({
-    title: toTitle(i.base),
-    slug: i.base,
-    type: i.ext.slice(1),
-    size: i.size,
-    updated: i.updated,
-  }));
+function landingPage(rootItems, folders) {
   return page("LP Note", LANDING_CSS, `
 <header class="topbar glass">
+  <a id="back" class="back" href="/" aria-label="Kembali ke halaman utama" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
   <img class="logo" src="/img/icon-512.png" alt="" width="36" height="36">
   <div class="brand">
     <span class="brand-name">LP Note</span>
@@ -442,17 +457,82 @@ function landingPage(items) {
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <footer class="foot">Powered by LP Tech · v${VERSION}</footer>
-<script type="application/json" id="data">${json(data)}</script>
+<script type="application/json" id="data">${json({ items: rootItems, folders })}</script>
 <script>${LANDING_JS}</script>`, THEME_BOOT);
 }
 
-// 1. Kumpulkan dan periksa file
+// 1. Kumpulkan dan periksa file serta folder
 const items = [];
 const seen = new Map();
+
+function claim(base, label) {
+  if (seen.has(base)) fail(`"${label}" bentrok dengan "${seen.get(base)}". Pakai salah satu nama saja.`);
+  seen.set(base, label);
+}
+
+// Salin aset (gambar, css, js, json) dari folder, termasuk sub-folder. Halaman .md/.html di root folder ditangani terpisah.
+function copyAssets(dirFull, relDir, outDir) {
+  for (const name of fs.readdirSync(dirFull).sort()) {
+    if (name.startsWith(".")) continue;
+    const full = path.join(dirFull, name);
+    const rel = relDir ? relDir + "/" + name : name;
+    if (fs.statSync(full).isDirectory()) { copyAssets(full, rel, outDir); continue; }
+    const ext = path.extname(name).toLowerCase();
+    if (!rel.includes("/") && ALLOWED.includes(ext)) continue;
+    if (!ASSET_EXT.includes(ext)) {
+      console.warn("Dilewati (tipe tidak diizinkan di folder): " + rel);
+      continue;
+    }
+    const dest = path.join(outDir, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(full, dest);
+  }
+}
+
+function readFolder(name, full) {
+  if (!SLUG_RE.test(name)) fail(`Folder "${name}" harus huruf kecil, angka, dan tanda hubung.`);
+  const names = fs.readdirSync(full).filter((f) => !f.startsWith("."));
+  const hasHtml = names.includes("index.html");
+  const hasMd = names.includes("index.md");
+  if (!hasHtml && !hasMd) {
+    console.warn(`Dilewati: folder "${name}" tidak punya index.html atau index.md.`);
+    return;
+  }
+  if (hasHtml && hasMd) fail(`Folder "${name}" punya index.html dan index.md. Pilih salah satu.`);
+  claim(name, name + "/");
+
+  const indexFile = hasHtml ? "index.html" : "index.md";
+  const indexFull = path.join(full, indexFile);
+  const children = [];
+  for (const f of names) {
+    const ffull = path.join(full, f);
+    if (fs.statSync(ffull).isDirectory()) continue;
+    if (f === "index.html" || f === "index.md") continue;
+    const ext = path.extname(f).toLowerCase();
+    if (!ALLOWED.includes(ext)) continue; // aset ditangani copyAssets
+    const base = path.basename(f, path.extname(f));
+    if (!SLUG_RE.test(base)) fail(`"${name}/${f}" harus huruf kecil, angka, dan tanda hubung.`);
+    if (children.some((c) => c.base === base)) fail(`"${name}/${f}" bentrok dengan file lain di folder yang sama.`);
+    children.push({
+      file: f, base, ext, full: ffull,
+      size: fs.statSync(ffull).size,
+      updated: lastChange(name + "/" + f, ffull),
+    });
+  }
+  items.push({
+    kind: "folder", base: name, full, indexFile, indexFull,
+    ext: path.extname(indexFile).toLowerCase(),
+    size: fs.statSync(indexFull).size,
+    updated: lastChange(name + "/" + indexFile, indexFull),
+    count: children.length,
+    children,
+  });
+}
 
 for (const file of fs.readdirSync(SRC).sort()) {
   if (file.startsWith(".")) continue;
   const full = path.join(SRC, file);
+  if (fs.statSync(full).isDirectory()) { readFolder(file, full); continue; }
   if (!fs.statSync(full).isFile()) continue;
 
   const ext = path.extname(file).toLowerCase();
@@ -469,11 +549,8 @@ for (const file of fs.readdirSync(SRC).sort()) {
   if (!SLUG_RE.test(base)) {
     fail(`"${file}" harus huruf kecil, angka, dan tanda hubung. Contoh: go-tools-termux.html`);
   }
-  if (seen.has(base)) {
-    fail(`"${file}" bentrok dengan "${seen.get(base)}". Pakai salah satu nama saja.`);
-  }
-  seen.set(base, file);
-  items.push({ file, base, ext, size: fs.statSync(full).size, updated: lastChange(file, full) });
+  claim(base, file);
+  items.push({ kind: "file", file, base, ext, size: fs.statSync(full).size, updated: lastChange(file, full) });
 }
 
 // 2. Bangun ulang dist/
@@ -481,16 +558,40 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
 for (const it of items) {
-  const src = path.join(SRC, it.file);
+  if (it.kind === "file") {
+    const src = path.join(SRC, it.file);
+    const dir = path.join(OUT, it.base);
+    fs.mkdirSync(dir, { recursive: true });
+    if (it.ext === ".html") {
+      fs.copyFileSync(src, path.join(dir, "index.html"));
+      fs.writeFileSync(path.join(OUT, it.base + ".html"), redirectPage("/" + it.base));
+    } else {
+      fs.writeFileSync(path.join(dir, "index.html"), viewerPage(it.base, it.file, fs.readFileSync(src, "utf8")));
+      fs.copyFileSync(src, path.join(dir, it.file));
+    }
+    continue;
+  }
+
+  // Folder: index di /nama-folder, aset disalin apa adanya, dan setiap halaman anak di /nama-folder/nama-file
   const dir = path.join(OUT, it.base);
   fs.mkdirSync(dir, { recursive: true });
-
   if (it.ext === ".html") {
-    fs.copyFileSync(src, path.join(dir, "index.html"));
-    fs.writeFileSync(path.join(OUT, it.base + ".html"), redirectPage("/" + it.base));
+    fs.copyFileSync(it.indexFull, path.join(dir, "index.html"));
   } else {
-    fs.writeFileSync(path.join(dir, "index.html"), viewerPage(it.base, it.file, fs.readFileSync(src, "utf8")));
-    fs.copyFileSync(src, path.join(dir, it.file));
+    fs.writeFileSync(path.join(dir, "index.html"), viewerPage(it.base, "index.md", fs.readFileSync(it.indexFull, "utf8")));
+    fs.copyFileSync(it.indexFull, path.join(dir, "index.md"));
+  }
+  copyAssets(it.full, "", dir);
+  for (const c of it.children) {
+    const cdir = path.join(dir, c.base);
+    fs.mkdirSync(cdir, { recursive: true });
+    if (c.ext === ".html") {
+      fs.copyFileSync(c.full, path.join(cdir, "index.html"));
+    } else {
+      fs.writeFileSync(path.join(cdir, "index.html"), viewerPage(c.base, c.file, fs.readFileSync(c.full, "utf8")));
+      fs.copyFileSync(c.full, path.join(cdir, c.file));
+    }
+    fs.writeFileSync(path.join(dir, c.base + ".html"), redirectPage("/" + it.base + "/" + c.base));
   }
 }
 
@@ -506,7 +607,24 @@ if (fs.existsSync(path.join(__dirname, "sw.js"))) {
   fs.copyFileSync(path.join(__dirname, "sw.js"), path.join(OUT, "sw.js"));
 }
 
-// 4. Halaman utama
-fs.writeFileSync(path.join(OUT, "index.html"), landingPage(items));
+// 4. Halaman utama: file tunggal dan folder. Folder dibuka lewat /?nama-folder
+const rootItems = items.map((it) => it.kind === "folder"
+  ? { kind: "folder", title: toTitle(it.base), slug: it.base, href: "/?" + it.base, type: "folder", size: it.size, count: it.count, updated: it.updated }
+  : { kind: "file", title: toTitle(it.base), slug: it.base, href: "/" + it.base, type: it.ext.slice(1), size: it.size, updated: it.updated });
 
-console.log(`Selesai: ${items.length} file. Halaman utama dibuat di /`);
+const folders = {};
+for (const it of items) {
+  if (it.kind !== "folder") continue;
+  folders[it.base] = {
+    title: toTitle(it.base),
+    items: it.children.map((c) => ({
+      kind: "file", title: toTitle(c.base), slug: c.base, href: "/" + it.base + "/" + c.base,
+      type: c.ext.slice(1), size: c.size, updated: c.updated,
+    })),
+  };
+}
+
+fs.writeFileSync(path.join(OUT, "index.html"), landingPage(rootItems, folders));
+
+const folderCount = items.filter((i) => i.kind === "folder").length;
+console.log(`Selesai: ${items.length - folderCount} file dan ${folderCount} folder. Halaman utama dibuat di /`);
