@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b110a">
-<link rel="icon" href="https://i.imgur.com/UvxiRvy.png" type="image/png">
-<link rel="apple-touch-icon" href="https://i.imgur.com/UvxiRvy.png">
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22LP%20Radio%22%2C%22short_name%22%3A%22LP%20Radio%22%2C%22description%22%3A%22Radio%20FM%20Internet%2C%20stasiun%20Indonesia%22%2C%22start_url%22%3A%22https%3A//lpnote.web.app/radio-fm%22%2C%22scope%22%3A%22https%3A//lpnote.web.app/%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23120b06%22%2C%22theme_color%22%3A%22%231b110a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A//i.imgur.com/L0DBCsM.png%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image/png%22%2C%22purpose%22%3A%22any%22%7D%2C%7B%22src%22%3A%22https%3A//i.imgur.com/L0DBCsM.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image/png%22%2C%22purpose%22%3A%22any%22%7D%5D%7D">
+<link rel="icon" href="https://lpnote.web.app/lp-radio/img/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="https://lpnote.web.app/lp-radio/img/icon-512.png">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22LP%20Radio%22%2C%22short_name%22%3A%22LP%20Radio%22%2C%22description%22%3A%22Radio%20FM%20Internet%2C%20stasiun%20Indonesia%22%2C%22start_url%22%3A%22https%3A//lpnote.web.app/lp-radio%22%2C%22scope%22%3A%22https%3A//lpnote.web.app/%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23120b06%22%2C%22theme_color%22%3A%22%231b110a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A//lpnote.web.app/lp-radio/img/icon-192.png%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image/png%22%2C%22purpose%22%3A%22any%22%7D%2C%7B%22src%22%3A%22https%3A//lpnote.web.app/lp-radio/img/icon-512.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image/png%22%2C%22purpose%22%3A%22any%22%7D%5D%7D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LP Radio">
 <title>Radio FM Internet</title>
@@ -598,7 +598,7 @@ function notifSync(){
   if(!on){ msg={type:'hide'}; }
   else {
     var label=status==='playing'?'Mengudara':status==='connecting'?'Tunggu':status==='paused'?'Dijeda':status==='error'?'Gagal diputar':'Siap';
-    msg={type:'show',payload:{title:s?s.name:'LP Radio',body:'Radio FM Internet'+(s&&s.f?' · '+s.f.toFixed(1)+' MHz':'')+' · '+label,icon:'https://i.imgur.com/L0DBCsM.png',status:status}};
+    msg={type:'show',payload:{title:s?s.name:'LP Radio',body:'Radio FM Internet'+(s&&s.f?' · '+s.f.toFixed(1)+' MHz':'')+' · '+label,icon:'https://lpnote.web.app/lp-radio/img/icon-512.png',status:status}};
   }
   navigator.serviceWorker.ready.then(function(r){ if(r.active) r.active.postMessage(msg); });
 }
