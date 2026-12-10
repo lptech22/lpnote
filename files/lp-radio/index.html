@@ -982,7 +982,7 @@ function init(){
   Promise.all([fetchDaftar(),fetchStations().catch(function(){return []})]).then(function(res){
     var manual=res[0],data=res[1];
     var seen={},seenF={},out=[];
-    manual.forEach(function(m){seen[m.name.toLowerCase()]=1;if(m.f) seenF[m.f]=1;out.push(m)});
+    manual.forEach(function(m){if(m.url) seen[m.name.toLowerCase()]=1;if(m.f) seenF[m.f]=1;out.push(m)});
     data.forEach(function(s){
       var url=s.url_resolved||'';
       var nm=cleanName(s.name);
