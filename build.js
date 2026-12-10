@@ -524,7 +524,7 @@ function readFolder(name, full) {
     ext: path.extname(indexFile).toLowerCase(),
     size: fs.statSync(indexFull).size,
     updated: lastChange(name + "/" + indexFile, indexFull),
-    count: children.length,
+    count: children.length + 1, // termasuk index
     children,
   });
 }
@@ -617,10 +617,13 @@ for (const it of items) {
   if (it.kind !== "folder") continue;
   folders[it.base] = {
     title: toTitle(it.base),
-    items: it.children.map((c) => ({
-      kind: "file", title: toTitle(c.base), slug: c.base, href: "/" + it.base + "/" + c.base,
-      type: c.ext.slice(1), size: c.size, updated: c.updated,
-    })),
+    items: [
+      { kind: "file", title: "Index", slug: "index", href: "/" + it.base, type: it.ext.slice(1), size: it.size, updated: it.updated },
+      ...it.children.map((c) => ({
+        kind: "file", title: toTitle(c.base), slug: c.base, href: "/" + it.base + "/" + c.base,
+        type: c.ext.slice(1), size: c.size, updated: c.updated,
+      })),
+    ],
   };
 }
 
