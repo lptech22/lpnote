@@ -49,12 +49,8 @@
 - Versi di footer halaman utama diperbarui ke v1.2.
 
 **Aplikasi terpasang (PWA)**
-- Halaman `/radio-fm` bisa dipasang sebagai aplikasi di HP. Manifest dan ikon tertanam di halaman itu.
-- Kartu "Pasang LP Radio" muncul di bagian bawah saat pertama kali dibuka di browser yang mendukung instalasi. Kartu tidak muncul lagi setelah ditutup atau aplikasi sudah dipasang.
-- `sw.js` hanya menangani halaman `/radio-fm`, dengan strategi network-first. Halaman LP Note lainnya tidak terpengaruh.
-
-**Halaman /radio-fm**
-- Radio FM Internet ditambahkan ke folder `files/`, sehingga tampil di halaman utama sebagai "Radio Fm".
+- Halaman aplikasi di dalam LP Note bisa dipasang sebagai aplikasi di HP. Manifest dan ikon tertanam di halaman aplikasi itu.
+- `sw.js` di root mulai dipakai untuk halaman aplikasi, dengan strategi network-first.
 
 ## v1.1
 

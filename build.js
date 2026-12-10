@@ -320,7 +320,7 @@ ${head}
 </html>`;
 }
 
-// Alamat lama dengan .html dialihkan ke alamat tanpa .html (contoh: /radio-fm.html -> /radio-fm)
+// Alamat dengan .html dialihkan ke alamat tanpa .html (contoh: /nama.html -> /nama)
 function redirectPage(target) {
   return `<!DOCTYPE html>
 <html lang="id">

@@ -10,10 +10,10 @@ Hosting sederhana untuk file `.md` dan `.html`. Live di `lpnote.web.app`.
 
 ## Aplikasi terpasang (PWA)
 
-Halaman `/radio-fm` bisa dipasang sebagai aplikasi di HP.
+Halaman aplikasi di dalam LP Note bisa dipasang sebagai aplikasi di HP. Contoh: `lp-radio` (`lpnote.web.app/lp-radio`).
 
-- Untuk memasangnya, buka `lpnote.web.app/radio-fm` di Chrome Android, lalu pilih "Pasang" pada kartu yang muncul, atau pilih "Tambahkan ke layar utama" dari menu Chrome.
-- File `sw.js` di root situs mengatur cache untuk halaman `/radio-fm`. Build menyalinnya otomatis ke root `dist/`.
+- Untuk memasangnya, buka alamat aplikasi di Chrome Android, lalu pilih "Install" pada kartu yang muncul, atau pilih "Tambahkan ke layar utama" dari menu Chrome.
+- File `sw.js` di root situs dipakai bersama semua aplikasi. Daftar halaman aplikasinya ada di `APP_PAGES`. Build menyalinnya otomatis ke root `dist/`.
 - Di iPhone, pasang lewat Safari dengan menu Bagikan > Tambah ke Layar Utama.
 
 ## Folder
@@ -35,7 +35,8 @@ files/
 - Setiap `.md` atau `.html` langsung di dalam folder (selain index) menjadi halaman di `/lp-radio/nama-file`. Nama dengan spasi atau huruf besar tetap bisa dibuka.
 - Di daftar isi folder, `index` tampil sebagai item pertama.
 - Aset (gambar, css, js, json) disalin apa adanya, termasuk di sub-folder. Rujuk aset dengan path absolut, misalnya `/lp-radio/img/favicon.png`, supaya tetap benar di halaman mana pun.
-- Folder harus punya tepat satu entri: `index.html` atau `index.md`. Folder tanpa index dilewati dengan peringatan.
+- Folder boleh punya `index.html` atau `index.md`, tetapi tidak wajib. Folder tanpa index tetap bisa dibuka dari daftar isinya.
+- Subfolder bisa dibuka dari daftar isi, sampai berlapis-lapis. Contoh: `/?lp-radio/img/ikon`.
 - Nama folder tidak boleh sama dengan nama file di `files/`, misalnya `lp-radio/` dan `lp-radio.html` akan dianggap bentrok.
 - Di dalam folder, hanya `.md`, `.html`, dan aset yang diizinkan yang diproses. File lain dilewati dengan peringatan.
 
