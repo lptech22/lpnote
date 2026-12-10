@@ -11,6 +11,7 @@ const NAME_BAD = /[\\/?#%:*"<>|\x00-\x1f]/;
 const nameOk = (base) => base.length > 0 && !base.startsWith(".") && !NAME_BAD.test(base);
 // Path URL: setiap bagian di-encode, sehingga spasi dan karakter Unicode tetap aman
 const urlPath = (...parts) => parts.map((p) => encodeURIComponent(p)).join("/");
+const pathUrl = (rel, ...parts) => "/" + urlPath(...rel.split("/"), ...parts);
 const ALLOWED = [".md", ".html"];
 const ASSET_EXT = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp", ".css", ".js", ".json"];
 const VERSION = "1.3";
@@ -139,6 +140,13 @@ const LANDING_CSS = THEME + `
 .slug{font-size:13px;color:var(--muted)}
 .tag{flex-shrink:0;font-size:12px;font-weight:500;color:var(--muted);background:var(--code);padding:3px 9px;border-radius:999px}
 .empty{padding:18px;color:var(--muted)}
+.ico{flex-shrink:0;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;overflow:hidden;color:#fff;font-size:10px;font-weight:700;letter-spacing:.02em}
+.ico b{font-weight:700}
+.ico.folder{background:none;color:var(--accent)}
+.ico.folder svg{width:40px;height:40px;display:block}
+.ico.thumb{background:var(--code)}
+.ico.thumb img{width:40px;height:40px;object-fit:cover;display:block}
+.chev{flex-shrink:0;color:var(--muted);font-size:22px;line-height:1;margin-left:4px}
 .foot{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);text-align:center;font-size:12px;color:var(--muted)}
 @media (min-width:860px){
 .listwrap{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
@@ -179,7 +187,7 @@ const brandSub = document.querySelector(".brand-sub");
 if (inFolder) {
   document.title = inFolder.title + " · LP Note";
   brandName.textContent = inFolder.title;
-  brandSub.textContent = "Folder";
+  brandSub.textContent = "Folder · " + folderKey;
 }
 let mode = 0;
 let timer = null;
@@ -208,11 +216,25 @@ function sortItems(arr) {
   return copy;
 }
 
+const TYPE_COLORS = { html: "#FF9F0A", md: "#0A84FF", css: "#AF52DE", js: "#FFD60A", json: "#8E8E93", txt: "#8E8E93", pdf: "#FF3B30" };
+const IMG_TYPES = ["png", "jpg", "jpeg", "gif", "webp", "svg", "ico"];
+const FOLDER_SVG = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M2 8a4 4 0 0 1 4-4h12l5 5h19a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="currentColor"/></svg>';
+
+function iconHtml(i) {
+  if (i.kind === "folder") return '<span class="ico folder">' + FOLDER_SVG + "</span>";
+  if (IMG_TYPES.indexOf(i.type) !== -1) return '<span class="ico thumb"><img src="' + esc(i.href) + '" alt="" loading="lazy" decoding="async"></span>';
+  const color = TYPE_COLORS[i.type] || "#8E8E93";
+  return '<span class="ico" style="background:' + color + '"><b>' + esc(i.type.toUpperCase().slice(0, 4)) + "</b></span>";
+}
+
 function render() {
   const term = input.value.trim().toLowerCase();
-  const rows = sortItems(ITEMS).filter(function (i) {
+  const sorted = sortItems(ITEMS).filter(function (i) {
     return !term || i.title.toLowerCase().indexOf(term) !== -1 || i.slug.toLowerCase().indexOf(term) !== -1;
   });
+  // Folder selalu di atas, lalu file. Urutan di dalam tiap kelompok mengikuti pilihan Urut.
+  const rows = sorted.filter(function (i) { return i.kind === "folder"; })
+    .concat(sorted.filter(function (i) { return i.kind !== "folder"; }));
   meta.textContent = rows.length + " file · Urut: " + MODES[mode].name;
   if (rows.length === 0) {
     let msg = "Belum ada file di folder files/.";
@@ -221,12 +243,13 @@ function render() {
     list.innerHTML = '<li class="empty">' + msg + "</li>";
     return;
   }
-  list.innerHTML = rows.map(function (i, n) {
-    const sub = i.kind === "folder" ? i.count + " file" : "/" + i.slug + " · " + fmt(i.size);
-    return '<li><a href="' + esc(i.href) + '"><span class="num">' + (n + 1) + '</span>' +
+  list.innerHTML = rows.map(function (i) {
+    const sub = i.kind === "folder" ? i.count + " item" : "/" + i.slug + " · " + fmt(i.size);
+    return '<li><a href="' + esc(i.href) + '">' + iconHtml(i) +
       '<span class="info"><span class="name">' + esc(i.title) + '</span>' +
       '<span class="slug">' + esc(sub) + "</span></span>" +
-      '<span class="tag">' + esc(i.type) + "</span></a></li>";
+      (i.kind === "folder" ? '<span class="chev" aria-hidden="true">›</span>' : "") +
+      "</a></li>";
   }).join("");
 }
 
@@ -498,8 +521,9 @@ function landingPage(rootItems, folders) {
 <script>${LANDING_JS}</script>`, THEME_BOOT);
 }
 
-// 1. Kumpulkan dan periksa file serta folder
-const items = [];
+// 1. Kumpulkan dan periksa file serta folder (rekursif, seperti file manager)
+const items = [];   // file tunggal di root files/
+const roots = [];   // folder di root files/
 const seen = new Map();
 
 function claim(base, label) {
@@ -508,69 +532,90 @@ function claim(base, label) {
   seen.set(key, label);
 }
 
-// Salin aset (gambar, css, js, json) dari folder, termasuk sub-folder. Halaman .md/.html di root folder ditangani terpisah.
-function copyAssets(dirFull, relDir, outDir) {
-  for (const name of fs.readdirSync(dirFull).sort()) {
-    if (name.startsWith(".")) continue;
-    const full = path.join(dirFull, name);
-    const rel = relDir ? relDir + "/" + name : name;
-    if (fs.statSync(full).isDirectory()) { copyAssets(full, rel, outDir); continue; }
-    const ext = path.extname(name).toLowerCase();
-    if (!rel.includes("/") && ALLOWED.includes(ext)) continue;
-    if (!ASSET_EXT.includes(ext)) {
-      console.warn("Dilewati (tipe tidak diizinkan di folder): " + rel);
+// Baca satu folder. Folder boleh tanpa index; subfolder dibaca juga.
+function walkDir(full, rel, name, depth) {
+  const node = { rel, name, full, depth, title: depth === 0 ? toTitle(name) : name, index: null, pages: [], dirs: [], assets: [] };
+  const names = new Map();
+  const claimIn = (label) => {
+    const key = label.toLowerCase();
+    if (names.has(key)) fail(`"${rel}/${label}" bentrok dengan "${names.get(key)}" di folder yang sama (nama tidak peka huruf besar/kecil).`);
+    names.set(key, label);
+  };
+  for (const f of fs.readdirSync(full).filter((x) => !x.startsWith(".")).sort()) {
+    const ffull = path.join(full, f);
+    const st = fs.statSync(ffull);
+    const frel = rel + "/" + f;
+    if (st.isDirectory()) {
+      if (!nameOk(f)) fail(`Folder "${frel}" mengandung karakter yang tidak diizinkan (/ \\ ? # % : * " < > |).`);
+      claimIn(f);
+      node.dirs.push(walkDir(ffull, frel, f, depth + 1));
       continue;
     }
-    const dest = path.join(outDir, rel);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(full, dest);
+    const ext = path.extname(f).toLowerCase();
+    const base = path.basename(f, path.extname(f));
+    if (ALLOWED.includes(ext)) {
+      if (base === "index") {
+        if (node.index) fail(`Folder "${rel}" punya dua index. Pilih index.html atau index.md saja.`);
+        node.index = { file: f, ext, full: ffull, size: st.size, updated: lastChange(frel, ffull) };
+        continue;
+      }
+      if (!nameOk(base)) fail(`"${frel}" mengandung karakter yang tidak diizinkan (/ \\ ? # % : * " < > |).`);
+      claimIn(base);
+      node.pages.push({ file: f, base, ext, full: ffull, size: st.size, updated: lastChange(frel, ffull) });
+      continue;
+    }
+    if (ASSET_EXT.includes(ext)) {
+      node.assets.push({ file: f, ext, full: ffull, size: st.size, updated: st.mtimeMs });
+      continue;
+    }
+    console.warn("Dilewati (tipe tidak diizinkan): " + frel);
+  }
+  return node;
+}
+
+// Isi daftar untuk satu folder: Index, subfolder, halaman, lalu aset
+function listingOf(node) {
+  const out = [];
+  if (node.index) out.push({ kind: "file", title: "Index", slug: "index", href: pathUrl(node.rel), type: node.index.ext.slice(1), size: node.index.size, updated: node.index.updated });
+  for (const d of node.dirs) out.push({ kind: "folder", title: d.title, slug: d.name, href: "/?" + encodeURIComponent(d.rel), type: "folder", size: 0, count: listingOf(d).length, updated: 0 });
+  for (const p of node.pages) out.push({ kind: "file", title: toTitle(p.base), slug: p.base, href: pathUrl(node.rel, p.base), type: p.ext.slice(1), size: p.size, updated: p.updated });
+  for (const a of node.assets) out.push({ kind: "file", title: a.file, slug: a.file, href: pathUrl(node.rel, a.file), type: a.ext.slice(1), size: a.size, updated: a.updated });
+  return out;
+}
+
+// Tulis halaman untuk satu file (index atau halaman): .html disalin, .md dirender lewat viewer
+function emitFile(f, outDir, title) {
+  fs.mkdirSync(outDir, { recursive: true });
+  if (f.ext === ".html") {
+    fs.copyFileSync(f.full, path.join(outDir, "index.html"));
+  } else {
+    fs.writeFileSync(path.join(outDir, "index.html"), viewerPage(title, f.file, fs.readFileSync(f.full, "utf8")));
+    fs.copyFileSync(f.full, path.join(outDir, f.file));
   }
 }
 
-function readFolder(name, full) {
-  if (!nameOk(name)) fail(`Folder "${name}" mengandung karakter yang tidak diizinkan: / \\ ? # % : * " < > |`);
-  const names = fs.readdirSync(full).filter((f) => !f.startsWith("."));
-  const hasHtml = names.includes("index.html");
-  const hasMd = names.includes("index.md");
-  if (!hasHtml && !hasMd) {
-    console.warn(`Dilewati: folder "${name}" tidak punya index.html atau index.md.`);
-    return;
+// Bangun satu folder: index, halaman, aset, lalu subfolder secara rekursif
+function emitNode(node) {
+  const dir = path.join(OUT, node.rel);
+  fs.mkdirSync(dir, { recursive: true });
+  if (node.index) emitFile(node.index, dir, node.name);
+  for (const p of node.pages) {
+    emitFile(p, path.join(dir, p.base), p.base);
+    if (p.ext === ".html") fs.writeFileSync(path.join(dir, p.base + ".html"), redirectPage(pathUrl(node.rel, p.base)));
   }
-  if (hasHtml && hasMd) fail(`Folder "${name}" punya index.html dan index.md. Pilih salah satu.`);
-  claim(name, name + "/");
-
-  const indexFile = hasHtml ? "index.html" : "index.md";
-  const indexFull = path.join(full, indexFile);
-  const children = [];
-  for (const f of names) {
-    const ffull = path.join(full, f);
-    if (fs.statSync(ffull).isDirectory()) continue;
-    if (f === "index.html" || f === "index.md") continue;
-    const ext = path.extname(f).toLowerCase();
-    if (!ALLOWED.includes(ext)) continue; // aset ditangani copyAssets
-    const base = path.basename(f, path.extname(f));
-    if (!nameOk(base)) fail(`"${name}/${f}" mengandung karakter yang tidak diizinkan.`);
-    if (children.some((c) => c.base === base)) fail(`"${name}/${f}" bentrok dengan file lain di folder yang sama.`);
-    children.push({
-      file: f, base, ext, full: ffull,
-      size: fs.statSync(ffull).size,
-      updated: lastChange(name + "/" + f, ffull),
-    });
-  }
-  items.push({
-    kind: "folder", base: name, full, indexFile, indexFull,
-    ext: path.extname(indexFile).toLowerCase(),
-    size: fs.statSync(indexFull).size,
-    updated: lastChange(name + "/" + indexFile, indexFull),
-    count: children.length + 1, // termasuk index
-    children,
-  });
+  for (const a of node.assets) fs.copyFileSync(a.full, path.join(dir, a.file));
+  for (const d of node.dirs) emitNode(d);
 }
 
 for (const file of fs.readdirSync(SRC).sort()) {
   if (file.startsWith(".")) continue;
   const full = path.join(SRC, file);
-  if (fs.statSync(full).isDirectory()) { readFolder(file, full); continue; }
+  if (fs.statSync(full).isDirectory()) {
+    if (!nameOk(file)) fail(`Folder "${file}" mengandung karakter yang tidak diizinkan (/ \\ ? # % : * " < > |).`);
+    claim(file, file + "/");
+    roots.push(walkDir(full, file, file, 0));
+    continue;
+  }
   if (!fs.statSync(full).isFile()) continue;
 
   const ext = path.extname(file).toLowerCase();
@@ -596,44 +641,21 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
 for (const it of items) {
-  if (it.kind === "file") {
-    const src = path.join(SRC, it.file);
-    const dir = path.join(OUT, it.base);
-    fs.mkdirSync(dir, { recursive: true });
-    if (it.ext === ".html") {
-      fs.copyFileSync(src, path.join(dir, "index.html"));
-      fs.writeFileSync(path.join(OUT, it.base + ".html"), redirectPage("/" + urlPath(it.base)));
-    } else {
-      fs.writeFileSync(path.join(dir, "index.html"), viewerPage(it.base, it.file, fs.readFileSync(src, "utf8")));
-      fs.copyFileSync(src, path.join(dir, it.file));
-    }
-    continue;
-  }
-
-  // Folder: index di /nama-folder, aset disalin apa adanya, dan setiap halaman anak di /nama-folder/nama-file
+  const src = path.join(SRC, it.file);
   const dir = path.join(OUT, it.base);
   fs.mkdirSync(dir, { recursive: true });
   if (it.ext === ".html") {
-    fs.copyFileSync(it.indexFull, path.join(dir, "index.html"));
+    fs.copyFileSync(src, path.join(dir, "index.html"));
+    fs.writeFileSync(path.join(OUT, it.base + ".html"), redirectPage("/" + urlPath(it.base)));
   } else {
-    fs.writeFileSync(path.join(dir, "index.html"), viewerPage(it.base, "index.md", fs.readFileSync(it.indexFull, "utf8")));
-    fs.copyFileSync(it.indexFull, path.join(dir, "index.md"));
-  }
-  copyAssets(it.full, "", dir);
-  for (const c of it.children) {
-    const cdir = path.join(dir, c.base);
-    fs.mkdirSync(cdir, { recursive: true });
-    if (c.ext === ".html") {
-      fs.copyFileSync(c.full, path.join(cdir, "index.html"));
-    } else {
-      fs.writeFileSync(path.join(cdir, "index.html"), viewerPage(c.base, c.file, fs.readFileSync(c.full, "utf8")));
-      fs.copyFileSync(c.full, path.join(cdir, c.file));
-    }
-    fs.writeFileSync(path.join(dir, c.base + ".html"), redirectPage("/" + urlPath(it.base, c.base)));
+    fs.writeFileSync(path.join(dir, "index.html"), viewerPage(it.base, it.file, fs.readFileSync(src, "utf8")));
+    fs.copyFileSync(src, path.join(dir, it.file));
   }
 }
 
-// 3. Salin logo dan aset dari img/
+for (const r of roots) emitNode(r);
+
+// 3. Salin logo dan aset dari img/ (logo LP Note di root)
 if (fs.existsSync(IMG)) {
   fs.cpSync(IMG, path.join(OUT, "img"), { recursive: true });
 } else {
@@ -645,27 +667,22 @@ if (fs.existsSync(path.join(__dirname, "sw.js"))) {
   fs.copyFileSync(path.join(__dirname, "sw.js"), path.join(OUT, "sw.js"));
 }
 
-// 4. Halaman utama: file tunggal dan folder. Folder dibuka lewat /?nama-folder
-const rootItems = items.map((it) => it.kind === "folder"
-  ? { kind: "folder", title: toTitle(it.base), slug: it.base, href: "/?" + encodeURIComponent(it.base), type: "folder", size: it.size, count: it.count, updated: it.updated }
-  : { kind: "file", title: toTitle(it.base), slug: it.base, href: "/" + urlPath(it.base), type: it.ext.slice(1), size: it.size, updated: it.updated });
-
+// 4. Halaman utama: file tunggal dan folder. Isi setiap folder (termasuk subfolder) dikirim sebagai data
 const folders = {};
-for (const it of items) {
-  if (it.kind !== "folder") continue;
-  folders[it.base] = {
-    title: toTitle(it.base),
-    items: [
-      { kind: "file", title: "Index", slug: "index", href: "/" + urlPath(it.base), type: it.ext.slice(1), size: it.size, updated: it.updated },
-      ...it.children.map((c) => ({
-        kind: "file", title: toTitle(c.base), slug: c.base, href: "/" + urlPath(it.base, c.base),
-        type: c.ext.slice(1), size: c.size, updated: c.updated,
-      })),
-    ],
-  };
+function collect(node) {
+  folders[node.rel] = { title: node.title, items: listingOf(node) };
+  node.dirs.forEach(collect);
 }
+roots.forEach(collect);
+
+const rootItems = [
+  ...items.map((it) => ({ kind: "file", title: toTitle(it.base), slug: it.base, href: "/" + urlPath(it.base), type: it.ext.slice(1), size: it.size, updated: it.updated })),
+  ...roots.map((r) => {
+    const list = listingOf(r);
+    return { kind: "folder", title: r.title, slug: r.name, href: "/?" + encodeURIComponent(r.rel), type: "folder", size: 0, count: list.length, updated: 0 };
+  }),
+];
 
 fs.writeFileSync(path.join(OUT, "index.html"), landingPage(rootItems, folders));
 
-const folderCount = items.filter((i) => i.kind === "folder").length;
-console.log(`Selesai: ${items.length - folderCount} file dan ${folderCount} folder. Halaman utama dibuat di /`);
+console.log(`Selesai: ${items.length} file dan ${roots.length} folder. Halaman utama dibuat di /`);

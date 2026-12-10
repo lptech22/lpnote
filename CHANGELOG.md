@@ -13,6 +13,12 @@
 - Tombol tema terang/gelap sekarang juga ada di halaman viewer `.md` dan `.html`, dan berlaku di halaman utama, tampilan folder, dan halaman viewer.
 - Pilihan tema disimpan di browser dan dipakai bersama di semua halaman.
 
+**Tampilan daftar (gaya file manager)**
+- Folder selalu di atas file, di semua pilihan urutan. Urutan di dalam masing-masing kelompok mengikuti pilihan Urut.
+- Folder memakai ikon folder biru dan tanda panah kanan.
+- Setiap format punya warna sendiri: HTML oranye, MD biru, CSS ungu, JS kuning, JSON abu-abu. Format lain memakai abu-abu dengan label ekstensinya.
+- Gambar (png, jpg, gif, webp, svg, ico) tampil sebagai preview kecil dari file aslinya. Preview dimuat saat terlihat.
+
 **Nama file**
 - Nama file dan folder tidak harus huruf kecil. Spasi, huruf besar, titik, dan garis bawah diizinkan.
 - Karakter `/ \ ? # % : * " < > |` tetap tidak diizinkan.
@@ -21,6 +27,10 @@
 **Halaman utama**
 - Daftar folder menampilkan jumlah file di dalamnya, termasuk index.
 - Index tampil sebagai item pertama di daftar isi folder.
+- Daftar isi folder bekerja seperti file manager: subfolder tampil sebagai item "folder" dan bisa dibuka berlapis (contoh: `/?lp-radio/img/ikon`).
+- Halaman `.md` dan `.html` di dalam subfolder juga bisa dibuka, misalnya `/lp-radio/img/ikon/catatan`.
+- Folder tidak wajib punya index. Folder tanpa index tetap bisa dibuka dari daftar isinya.
+- Aset (gambar, css, js, json) tampil di daftar isi folder tempat ia berada, dan diketuk untuk membuka filenya.
 - Tampilan folder menampilkan judul folder di header, tanpa tombol kembali.
 - Pencarian dan urutan tetap berfungsi di dalam daftar folder.
 
