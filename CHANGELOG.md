@@ -9,6 +9,10 @@
 - Aset di dalam folder (gambar, css, js, json), termasuk di sub-folder, disalin ke hasil build.
 - Build menolak folder yang punya dua index, atau yang namanya sama dengan file di `files/`. Folder tanpa index dilewati dengan peringatan.
 
+**Tema**
+- Tombol tema terang/gelap sekarang juga ada di halaman viewer `.md` dan `.html`, dan berlaku di halaman utama, tampilan folder, dan halaman viewer.
+- Pilihan tema disimpan di browser dan dipakai bersama di semua halaman.
+
 **Nama file**
 - Nama file dan folder tidak harus huruf kecil. Spasi, huruf besar, titik, dan garis bawah diizinkan.
 - Karakter `/ \ ? # % : * " < > |` tetap tidak diizinkan.

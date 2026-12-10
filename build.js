@@ -39,6 +39,9 @@ function fail(msg) {
   process.exit(1);
 }
 
+const ICON_MOON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const ICON_SUN_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+
 const LIGHT_VARS = `--glass:rgba(255,255,255,.5);--glass-strong:rgba(255,255,255,.8);--stroke:rgba(255,255,255,.75);--ink:#111216;--muted:rgba(60,60,67,.62);--sep:rgba(60,60,67,.16);--accent:#007AFF;--code:rgba(120,120,128,.14);--shadow:0 10px 40px rgba(20,30,60,.10);color-scheme:light`;
 const DARK_VARS = `--glass:rgba(44,44,50,.5);--glass-strong:rgba(58,58,64,.85);--stroke:rgba(255,255,255,.14);--ink:#F5F5F7;--muted:rgba(235,235,245,.6);--sep:rgba(84,84,88,.55);--accent:#0A84FF;--code:rgba(120,120,128,.24);--shadow:0 10px 40px rgba(0,0,0,.45);color-scheme:dark`;
 const LIGHT_BG = `radial-gradient(60vmax 60vmax at 8% -10%,#BFD9FF 0%,transparent 70%),radial-gradient(50vmax 50vmax at 100% 25%,#FFD3EA 0%,transparent 70%),radial-gradient(60vmax 60vmax at 35% 110%,#FFE6BF 0%,transparent 70%),#EDF1F8`;
@@ -310,6 +313,7 @@ function viewerPage(base, file, md) {
 <a class="back-btn" href="/" aria-label="Kembali ke LP Note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
 <span class="title">${esc(name)}</span>
 <div class="actions">
+<button id="theme" class="icon-btn" type="button" aria-label="Ganti tema"></button>
 <button id="wide" class="icon-btn" type="button" aria-label="Tampilan desktop" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
 <a class="icon-btn" href="./${esc(encodeURIComponent(file))}" download aria-label="Unduh file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>
 </div>
@@ -363,6 +367,26 @@ function viewerPage(base, file, md) {
     });
     box.appendChild(b);
   });
+  const root = document.documentElement;
+  const ICON_MOON = ${json(ICON_MOON_SVG)};
+  const ICON_SUN = ${json(ICON_SUN_SVG)};
+  const themeBtn = document.getElementById("theme");
+  function isDark() {
+    const t = root.getAttribute("data-theme");
+    if (t) return t === "dark";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  function paintTheme() {
+    themeBtn.innerHTML = isDark() ? ICON_SUN : ICON_MOON;
+    themeBtn.setAttribute("aria-label", isDark() ? "Ganti ke mode terang" : "Ganti ke mode gelap");
+  }
+  themeBtn.addEventListener("click", function () {
+    const next = isDark() ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("lpnote-theme", next); } catch (e) {}
+    paintTheme();
+  });
+  paintTheme();
   const wideBtn = document.getElementById("wide");
   const panelEl = document.getElementById("content");
   const docEl = document.querySelector(".doc");
@@ -429,7 +453,7 @@ function viewerPage(base, file, md) {
   docEl.addEventListener("touchend", function (e) {
     if (e.touches.length < 2) pinch = null;
   }, { passive: true });
-</script>`);
+</script>`, THEME_BOOT);
 }
 
 function landingPage(rootItems, folders) {
