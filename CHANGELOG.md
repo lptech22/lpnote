@@ -17,7 +17,7 @@
 **Halaman utama**
 - Daftar folder menampilkan jumlah file di dalamnya, termasuk index.
 - Index tampil sebagai item pertama di daftar isi folder.
-- Tampilan folder punya tombol kembali ke halaman utama, dan judul folder di header.
+- Tampilan folder menampilkan judul folder di header, tanpa tombol kembali.
 - Pencarian dan urutan tetap berfungsi di dalam daftar folder.
 
 **Pengembangan**

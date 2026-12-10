@@ -145,10 +145,6 @@ const LANDING_CSS = THEME + `
 .list .empty{grid-column:1/-1;background:none;border:0;box-shadow:none}
 }
 @media (min-width:1200px){.list{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.back{flex-shrink:0;display:grid;place-items:center;width:clamp(34px,4.5vw,42px);height:clamp(34px,4.5vw,42px);border-radius:50%;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--ink);cursor:pointer}
-.back:active{transform:scale(.92)}
-.back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.back[hidden]{display:none}
 `;
 
 // Script halaman utama: pencarian, urutan, nomor, toast, dan tombol tema.
@@ -175,12 +171,10 @@ const list = document.getElementById("list");
 const meta = document.getElementById("meta");
 const toastEl = document.getElementById("toast");
 const themeBtn = document.getElementById("theme");
-const backBtn = document.getElementById("back");
 const brandName = document.querySelector(".brand-name");
 const brandSub = document.querySelector(".brand-sub");
 if (inFolder) {
   document.title = inFolder.title + " · LP Note";
-  backBtn.hidden = false;
   brandName.textContent = inFolder.title;
   brandSub.textContent = "Folder";
 }
@@ -441,7 +435,6 @@ function viewerPage(base, file, md) {
 function landingPage(rootItems, folders) {
   return page("LP Note", LANDING_CSS, `
 <header class="topbar glass">
-  <a id="back" class="back" href="/" aria-label="Kembali ke halaman utama" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
   <img class="logo" src="/img/icon-512.png" alt="" width="36" height="36">
   <div class="brand">
     <span class="brand-name">LP Note</span>
