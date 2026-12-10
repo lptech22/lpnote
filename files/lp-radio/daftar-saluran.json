@@ -10,31 +10,49 @@
       "nama": "CBS FM Tuban",
       "kota": "Tuban",
       "frekuensi": 90.8,
-      "url": "https://tubanku.com/radio/cbs-fm-tuban"
+      "url": ""
     },
     {
       "nama": "Pradya Suara FM",
       "kota": "Tuban",
       "frekuensi": 94.6,
-      "url": "https://pradyasuara.tubankab.go.id/streaming/"
-    },
-    {
-      "nama": "Istana FM",
-      "kota": "Bojonegoro",
-      "frekuensi": 95.0,
-      "url": "https://radioistanabojonegoro.com/streaming/"
+      "url": ""
     },
     {
       "nama": "SI FM",
       "kota": "Tuban",
       "frekuensi": 101.3,
-      "url": "https://tubanku.com/radio/radio-si-fm-tuban"
+      "url": ""
     },
     {
-      "nama": "Nuansa FM",
+      "nama": "Radio Istana",
+      "kota": "Bojonegoro",
+      "frekuensi": 95.0,
+      "url": "https://onlineradiobox.com/id/istana/"
+    },
+    {
+      "nama": "Nuansa FM Bojonegoro",
       "kota": "Bojonegoro",
       "frekuensi": 104.3,
-      "url": "https://www.radionuansafm.online/"
+      "url": "https://onlineradiobox.com/id/nuansa/"
+    },
+    {
+      "nama": "Kotafm Bojonegoro",
+      "kota": "Bojonegoro",
+      "frekuensi": 89.1,
+      "url": "https://onlineradiobox.com/id/kotafmbojonegoro/"
+    },
+    {
+      "nama": "Radio Bass FM",
+      "kota": "Bojonegoro",
+      "frekuensi": 96.6,
+      "url": "https://onlineradiobox.com/id/bass/"
+    },
+    {
+      "nama": "Radio Madani FM",
+      "kota": "Bojonegoro",
+      "frekuensi": 102.5,
+      "url": "https://onlineradiobox.com/id/madani/"
     }
   ]
 }
