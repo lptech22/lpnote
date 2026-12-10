@@ -265,6 +265,14 @@ themeBtn.addEventListener("click", function () {
 });
 
 input.addEventListener("input", render);
+function applyStoredTheme() {
+  try {
+    const t = localStorage.getItem("lpnote-theme");
+    if (t) { root.setAttribute("data-theme", t); paintTheme(); }
+  } catch (e) {}
+}
+window.addEventListener("pageshow", applyStoredTheme);
+window.addEventListener("storage", function (e) { if (e.key === "lpnote-theme") applyStoredTheme(); });
 paintTheme();
 render();
 `;
@@ -387,6 +395,14 @@ function viewerPage(base, file, md) {
     paintTheme();
   });
   paintTheme();
+  function applyStoredTheme() {
+    try {
+      const t = localStorage.getItem("lpnote-theme");
+      if (t) { root.setAttribute("data-theme", t); paintTheme(); }
+    } catch (e) {}
+  }
+  window.addEventListener("pageshow", applyStoredTheme);
+  window.addEventListener("storage", function (e) { if (e.key === "lpnote-theme") applyStoredTheme(); });
   const wideBtn = document.getElementById("wide");
   const panelEl = document.getElementById("content");
   const docEl = document.querySelector(".doc");
