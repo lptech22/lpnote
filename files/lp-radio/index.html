@@ -273,7 +273,7 @@ footer a{color:#a8925f}
   <div class="fstat" id="fstat"></div>
   <ul class="list" id="list"></ul>
 
-  <footer>by lptech v1.2.0 <a id="donateLink" class="donate-link" href="https://lpnote.web.app/donasi" target="_blank" rel="noopener">Donasi</a></footer>
+  <footer>by lptech v1.3.0 <a id="donateLink" class="donate-link" href="https://lpnote.web.app/donasi" target="_blank" rel="noopener">Donasi</a></footer>
 </div>
 
 <div class="modal" id="dModal" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
@@ -340,6 +340,7 @@ var winW=dial.clientWidth||320, tuneT=null, connT=null, animId=0;
 var fadeMul=1, buffering=false, direct=-1;
 var lastPb='', lastMetaId='';
 var NOTIF_MODE='media';
+var DAFTAR_URL='/lp-radio/daftar-saluran.json'; /* daftar stasiun manual */
 var SHOW_DONASI=true; /* false = popup donasi tidak pernah muncul */ /* 'web' = notifikasi silent, 'media' = notifikasi media Chrome */ /* pengali volume saat fade timer */
 var scanning=false, scanId=0; /* mode cari stasiun otomatis */
 
@@ -485,13 +486,14 @@ function makeArt(s){
 function play(i){
   var s=stations[i]; if(!s) return;
   if(current===i&&audio.getAttribute('src')===s.url&&(state==='playing'||state==='connecting')) return;
+  if(!s.url){ clearTimeout(connT); audio.pause(); audio.removeAttribute('src'); current=i; state='error'; updateUI(); return; }
   current=i; state='connecting'; updateUI();
   audio.src=s.url;
   clearTimeout(connT);
   connT=setTimeout(function(){ if(state==='connecting') fail() },15000);
   var p=audio.play();
   if(p&&p.catch) p.catch(function(err){ if(err&&err.name!=='AbortError') fail() });
-  try{fetch(apiBase+'/json/url/'+encodeURIComponent(s.id)).catch(function(){})}catch(_){}
+  if(!s.manual) try{fetch(apiBase+'/json/url/'+encodeURIComponent(s.id)).catch(function(){})}catch(_){}
   if(NOTIF_MODE==='media'&&'mediaSession' in navigator&&lastMetaId!==s.id){
     lastMetaId=s.id;
     try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio FM Internet · '+(s.f?s.f.toFixed(1)+' MHz':'Streaming'),album:'Stasiun Indonesia',artwork:makeArt(s)||[]})}catch(_){}
@@ -556,7 +558,7 @@ function playAt(i){
 }
 function step(dir){
   if(!stations.length) return;
-  var list=displayOrder();
+  var list=displayOrder().filter(function(i){return stations[i].url});
   if(!list.length) return;
   var cur=lockedIdx>=0?lockedIdx:direct;
   var pos=list.indexOf(cur), next;
@@ -668,6 +670,7 @@ function updateUI(){
   else if(state==='connecting') st='Menyambung…';
   else if(state==='playing') st='Mengudara'+(s.bitrate?' · '+s.bitrate+' kbps':'')+(s.codec?' '+s.codec:'');
   else if(state==='paused') st='Dijeda. Tekan ▶ untuk lanjut.';
+  else if(state==='error'&&!s.url) st='Link streaming belum diisi di daftar-saluran.json.';
   else if(state==='error') st='Siaran tidak bisa diputar. Coba stasiun lain.';
   else st='';
   statusEl.textContent=st;
@@ -726,12 +729,12 @@ function renderList(){
     if(q&&s.name.toLowerCase().indexOf(q)<0&&s.tags.toLowerCase().indexOf(q)<0) return;
     n++;
     var li=document.createElement('li');li.className='item';li.setAttribute('data-i',i);
-    var f=document.createElement('div');f.className='f';f.textContent=s.f?s.f.toFixed(1):'—';
+    var f=document.createElement('div');f.className='f';f.textContent=s.f||s.mhz?(s.f||s.mhz).toFixed(1):'—';
     var t=document.createElement('div');t.className='t';
     var nm=document.createElement('div');nm.className='n mq';var nmi=document.createElement('span');nmi.className='mq-in';nmi.textContent=s.name;nm.appendChild(nmi);
     var sub=document.createElement('div');sub.className='s';
     var tg=s.tags.split(',').filter(Boolean).slice(0,2).join(', ');
-    sub.textContent=[tg,s.bitrate?s.bitrate+' kbps':'',s.codec].filter(Boolean).join(' · ');
+    sub.textContent=[tg,s.bitrate?s.bitrate+' kbps':'',s.codec,s.url?'':'link belum diisi'].filter(Boolean).join(' · ');
     t.appendChild(nm);t.appendChild(sub);
     var star=document.createElement('button');star.className='star'+(favs.has(s.id)?' on':'');
     star.textContent=favs.has(s.id)?'★':'☆';star.setAttribute('aria-label','Favorit');
@@ -890,6 +893,7 @@ var filter={type:'all',value:'',label:'Semua'}, filterList=[], filterIdx=0, popu
 var toastEl=$('toast'), toastT=null;
 function matchFilter(s){
   var t=filter.type;
+  if(t==='manual') return !!s.manual;
   if(t==='fav') return favs.has(s.id);
   if(t==='popular') return !!popularSet[s.id];
   if(t==='freq') return !!s.f;
@@ -898,9 +902,9 @@ function matchFilter(s){
   return true;
 }
 function filterOptions(){
-  var opts=[{label:'Semua',type:'all'},{label:'★ Favorit',type:'fav'},{label:'Populer',type:'popular'},{label:'Ada MHz',type:'freq'},{label:'Tanpa MHz',type:'nofreq'}];
+  var opts=[{label:'Semua',type:'all'},{label:'★ Favorit',type:'fav'},{label:'Manual',type:'manual'},{label:'Populer',type:'popular'},{label:'Ada MHz',type:'freq'},{label:'Tanpa MHz',type:'nofreq'}];
   var cnt={};
-  stations.forEach(function(x){ x.tags.split(',').forEach(function(t){ t=t.trim(); if(t.length>1&&t.length<=12) cnt[t]=(cnt[t]||0)+1; }); });
+  stations.forEach(function(x){ if(!x.manual) x.tags.split(',').forEach(function(t){ t=t.trim(); if(t.length>1&&t.length<=12) cnt[t]=(cnt[t]||0)+1; }); });
   Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,8).forEach(function(t){
     opts.push({label:t.charAt(0).toUpperCase()+t.slice(1),type:'tag',value:t});
   });
@@ -953,10 +957,32 @@ function fetchStations(){
     })();
   });
 }
+/* ---------- Daftar manual (daftar-saluran.json) ---------- */
+function fetchDaftar(){
+  return fetch(DAFTAR_URL,{cache:'no-store'})
+    .then(function(r){if(!r.ok) throw 0;return r.json()})
+    .then(function(d){
+      var seen={},seenF={},out=[];
+      (d&&d.stasiun||[]).forEach(function(x){
+        var nm=String(x&&x.nama||'').trim(), key=nm.toLowerCase();
+        if(!key||seen[key]) return;
+        var url=String(x.url||'').trim(); if(url.indexOf('https://')!==0) url='';
+        var mhz=parseFloat(String(x.frekuensi||'').replace(',','.'));
+        mhz=(mhz>=MIN&&mhz<=MAX)?Math.round(mhz*10)/10:null;
+        var f=(url&&mhz&&!seenF[mhz])?mhz:null; /* hanya yang punya link yang masuk dial */
+        seen[key]=1; if(f) seenF[f]=1;
+        out.push({id:'manual:'+key,name:nm,url:url,tags:String(x.kota||'').toLowerCase(),bitrate:0,codec:'',f:f,mhz:mhz,votes:0,manual:true});
+      });
+      return out;
+    })
+    .catch(function(){showToast('daftar-saluran.json tidak terbaca');return []});
+}
 function init(){
   loaded=false;loadFailed=false;updateUI();renderList();
-  fetchStations().then(function(data){
+  Promise.all([fetchDaftar(),fetchStations().catch(function(){return []})]).then(function(res){
+    var manual=res[0],data=res[1];
     var seen={},seenF={},out=[];
+    manual.forEach(function(m){seen[m.name.toLowerCase()]=1;if(m.f) seenF[m.f]=1;out.push(m)});
     data.forEach(function(s){
       var url=s.url_resolved||'';
       var nm=cleanName(s.name);
@@ -966,10 +992,10 @@ function init(){
       seen[key]=1;if(f) seenF[f]=1;
       out.push({id:s.stationuuid,name:nm,url:url,tags:(s.tags||'').toLowerCase(),bitrate:s.bitrate||0,codec:s.codec||'',f:f||null,votes:s.votes||0});
     });
-    out.sort(function(a,b){ if(a.f&&b.f) return a.f-b.f; return (b.f?1:0)-(a.f?1:0); });
+    out.sort(function(a,b){ var x=a.f||a.mhz, y=b.f||b.mhz; if(x&&y) return x-y; return (y?1:0)-(x?1:0); });
     stations=out;tol=0.1;
     popularSet={};
-    stations.slice().sort(function(a,b){return b.votes-a.votes}).slice(0,20).forEach(function(x){popularSet[x.id]=1});
+    stations.filter(function(x){return !x.manual}).sort(function(a,b){return b.votes-a.votes}).slice(0,20).forEach(function(x){popularSet[x.id]=1});
     filterList=filterOptions();filterIdx=0;filter=filterList[0]||filter;
     loaded=true;loadFailed=stations.length===0;
     buildDial();winW=dial.clientWidth||winW;

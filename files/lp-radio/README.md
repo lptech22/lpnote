@@ -1,4 +1,4 @@
-# LP Radio v1.2.0
+# LP Radio v1.3.0
 
 Radio FM Internet untuk Indonesia dalam satu halaman. Live di `lpnote.web.app/lp-radio`, dan bisa dipasang sebagai aplikasi di HP.
 
@@ -32,9 +32,26 @@ Radio FM Internet untuk Indonesia dalam satu halaman. Live di `lpnote.web.app/lp
 - Kartu "Pasang LP Radio" muncul saat pertama kali dibuka di Chrome Android.
 - Halaman tetap ada saat offline, tetapi stream radio butuh internet.
 
+## Stasiun manual (`daftar-saluran.json`)
+
+```json
+{
+  "nama": "Istana FM",
+  "kota": "Bojonegoro",
+  "frekuensi": 95.0,
+  "url": "https://..."
+}
+```
+
+- `url` harus link audio langsung berawalan `https://`, bukan halaman web.
+- Selama `url` kosong, stasiun tampil di daftar tetapi belum bisa diputar dan belum masuk dial.
+- Pisahkan antar stasiun dengan koma. Tidak boleh ada koma setelah stasiun terakhir.
+- Lokasi berkas diatur di `DAFTAR_URL` pada `index.html` (default `/lp-radio/daftar-saluran.json`).
+
 ## Berkas
 
 - `index.html`: seluruh aplikasi (HTML, CSS, JavaScript, manifest, dan ikon dari Imgur).
+- `daftar-saluran.json`: daftar stasiun manual. Tayang di `/lp-radio/daftar-saluran.json`, satu folder dengan `img/`.
 - `sw.js`: service worker untuk cache halaman. Harus berada di root situs.
 
 ## Deploy
@@ -68,7 +85,7 @@ Popup donasi muncul setiap kali halaman dibuka.
 - Bunyi notifikasi berasal dari Chrome dan tidak bisa dimatikan sepenuhnya dari kode halaman. Pengaturan suara Chrome di HP tetap berlaku.
 - Mode `'web'` hanya punya dua tombol aksi, sehingga next dan prev tidak ada di notifikasi. Pemunculan ulang saat di-swipe bergantung pada Chrome menjalankan service worker.
 - Frekuensi diambil dari nama stasiun. Stasiun yang namanya tidak mencantumkan frekuensi tidak ditempatkan di dial.
-- Data stasiun berasal dari radio-browser.info.
+- Data stasiun berasal dari radio-browser.info dan `daftar-saluran.json`.
 
 ## Riwayat versi
 

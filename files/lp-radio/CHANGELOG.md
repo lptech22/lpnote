@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.0
+
+- Daftar stasiun manual lewat `daftar-saluran.json`, berisi radio sekitar Tuban dan Bojonegoro.
+- Filter **Manual**.
+- Stasiun manual yang punya link menggantikan stasiun online dengan nama atau frekuensi sama.
+- Stasiun tanpa link tampil dengan keterangan "link belum diisi" dan dilewati next/prev.
+- Stasiun manual tetap tampil walaupun radio-browser.info gagal dimuat.
+
 ## v1.2.0
 
 **Notifikasi dan kontrol di HP**
