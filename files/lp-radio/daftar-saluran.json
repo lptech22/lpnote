@@ -4,37 +4,37 @@
       "nama": "RRI Pro 1 Tuban",
       "kota": "Tuban",
       "frekuensi": 87.9,
-      "url": ""
+      "url": "https://stream-node1.rri.co.id/streaming/41/9141/rritubanpro1.mp3"
     },
     {
       "nama": "CBS FM Tuban",
       "kota": "Tuban",
       "frekuensi": 90.8,
-      "url": ""
+      "url": "https://tubanku.com/radio/cbs-fm-tuban"
     },
     {
       "nama": "Pradya Suara FM",
       "kota": "Tuban",
       "frekuensi": 94.6,
-      "url": ""
+      "url": "https://pradyasuara.tubankab.go.id/streaming/"
     },
     {
       "nama": "Istana FM",
       "kota": "Bojonegoro",
       "frekuensi": 95.0,
-      "url": ""
+      "url": "https://radioistanabojonegoro.com/streaming/"
     },
     {
       "nama": "SI FM",
       "kota": "Tuban",
       "frekuensi": 101.3,
-      "url": ""
+      "url": "https://tubanku.com/radio/radio-si-fm-tuban"
     },
     {
       "nama": "Nuansa FM",
       "kota": "Bojonegoro",
       "frekuensi": 104.3,
-      "url": ""
+      "url": "https://www.radionuansafm.online/"
     }
   ]
 }
