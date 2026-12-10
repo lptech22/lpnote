@@ -6,7 +6,11 @@ const { execFileSync } = require("child_process");
 const SRC = path.join(__dirname, "files");
 const IMG = path.join(__dirname, "img");
 const OUT = path.join(__dirname, "dist");
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+// Nama bebas: huruf besar/kecil, angka, spasi, titik, tanda hubung, garis bawah. Tidak boleh / \ ? # % : * " < > | atau karakter kontrol.
+const NAME_BAD = /[\\/?#%:*"<>|\x00-\x1f]/;
+const nameOk = (base) => base.length > 0 && !base.startsWith(".") && !NAME_BAD.test(base);
+// Path URL: setiap bagian di-encode, sehingga spasi dan karakter Unicode tetap aman
+const urlPath = (...parts) => parts.map((p) => encodeURIComponent(p)).join("/");
 const ALLOWED = [".md", ".html"];
 const ASSET_EXT = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp", ".css", ".js", ".json"];
 const VERSION = "1.3";
@@ -16,7 +20,7 @@ const esc = (s) =>
 const json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
 // go-tools-termux -> Go Tools Termux
 const toTitle = (slug) =>
-  slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  slug.split(/[-_\s]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
 // Waktu commit terakhir yang menyentuh file (dari git). Jika git tidak ada, pakai waktu modifikasi.
 function lastChange(file, full) {
@@ -210,7 +214,7 @@ function sortItems(arr) {
 function render() {
   const term = input.value.trim().toLowerCase();
   const rows = sortItems(ITEMS).filter(function (i) {
-    return !term || i.title.toLowerCase().indexOf(term) !== -1 || i.slug.indexOf(term) !== -1;
+    return !term || i.title.toLowerCase().indexOf(term) !== -1 || i.slug.toLowerCase().indexOf(term) !== -1;
   });
   meta.textContent = rows.length + " file · Urut: " + MODES[mode].name;
   if (rows.length === 0) {
@@ -313,7 +317,7 @@ function viewerPage(base, file, md) {
 <span class="title">${esc(name)}</span>
 <div class="actions">
 <button id="wide" class="icon-btn" type="button" aria-label="Tampilan desktop" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
-<a class="icon-btn" href="./${esc(file)}" download aria-label="Unduh file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>
+<a class="icon-btn" href="./${esc(encodeURIComponent(file))}" download aria-label="Unduh file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>
 </div>
 </header>
 <main class="doc"><article class="panel" id="content"></article></main>
@@ -466,8 +470,9 @@ const items = [];
 const seen = new Map();
 
 function claim(base, label) {
-  if (seen.has(base)) fail(`"${label}" bentrok dengan "${seen.get(base)}". Pakai salah satu nama saja.`);
-  seen.set(base, label);
+  const key = base.toLowerCase();
+  if (seen.has(key)) fail(`"${label}" bentrok dengan "${seen.get(key)}" (nama tidak peka huruf besar/kecil). Pakai salah satu nama saja.`);
+  seen.set(key, label);
 }
 
 // Salin aset (gambar, css, js, json) dari folder, termasuk sub-folder. Halaman .md/.html di root folder ditangani terpisah.
@@ -490,7 +495,7 @@ function copyAssets(dirFull, relDir, outDir) {
 }
 
 function readFolder(name, full) {
-  if (!SLUG_RE.test(name)) fail(`Folder "${name}" harus huruf kecil, angka, dan tanda hubung.`);
+  if (!nameOk(name)) fail(`Folder "${name}" mengandung karakter yang tidak diizinkan: / \\ ? # % : * " < > |`);
   const names = fs.readdirSync(full).filter((f) => !f.startsWith("."));
   const hasHtml = names.includes("index.html");
   const hasMd = names.includes("index.md");
@@ -511,7 +516,7 @@ function readFolder(name, full) {
     const ext = path.extname(f).toLowerCase();
     if (!ALLOWED.includes(ext)) continue; // aset ditangani copyAssets
     const base = path.basename(f, path.extname(f));
-    if (!SLUG_RE.test(base)) fail(`"${name}/${f}" harus huruf kecil, angka, dan tanda hubung.`);
+    if (!nameOk(base)) fail(`"${name}/${f}" mengandung karakter yang tidak diizinkan.`);
     if (children.some((c) => c.base === base)) fail(`"${name}/${f}" bentrok dengan file lain di folder yang sama.`);
     children.push({
       file: f, base, ext, full: ffull,
@@ -546,8 +551,8 @@ for (const file of fs.readdirSync(SRC).sort()) {
     console.warn('Dilewati: "' + file + '" dipakai untuk halaman utama, yang dibuat otomatis.');
     continue;
   }
-  if (!SLUG_RE.test(base)) {
-    fail(`"${file}" harus huruf kecil, angka, dan tanda hubung. Contoh: go-tools-termux.html`);
+  if (!nameOk(base)) {
+    fail(`"${file}" mengandung karakter yang tidak diizinkan (/ \\ ? # % : * " < > |).`);
   }
   claim(base, file);
   items.push({ kind: "file", file, base, ext, size: fs.statSync(full).size, updated: lastChange(file, full) });
@@ -564,7 +569,7 @@ for (const it of items) {
     fs.mkdirSync(dir, { recursive: true });
     if (it.ext === ".html") {
       fs.copyFileSync(src, path.join(dir, "index.html"));
-      fs.writeFileSync(path.join(OUT, it.base + ".html"), redirectPage("/" + it.base));
+      fs.writeFileSync(path.join(OUT, it.base + ".html"), redirectPage("/" + urlPath(it.base)));
     } else {
       fs.writeFileSync(path.join(dir, "index.html"), viewerPage(it.base, it.file, fs.readFileSync(src, "utf8")));
       fs.copyFileSync(src, path.join(dir, it.file));
@@ -591,7 +596,7 @@ for (const it of items) {
       fs.writeFileSync(path.join(cdir, "index.html"), viewerPage(c.base, c.file, fs.readFileSync(c.full, "utf8")));
       fs.copyFileSync(c.full, path.join(cdir, c.file));
     }
-    fs.writeFileSync(path.join(dir, c.base + ".html"), redirectPage("/" + it.base + "/" + c.base));
+    fs.writeFileSync(path.join(dir, c.base + ".html"), redirectPage("/" + urlPath(it.base, c.base)));
   }
 }
 
@@ -609,8 +614,8 @@ if (fs.existsSync(path.join(__dirname, "sw.js"))) {
 
 // 4. Halaman utama: file tunggal dan folder. Folder dibuka lewat /?nama-folder
 const rootItems = items.map((it) => it.kind === "folder"
-  ? { kind: "folder", title: toTitle(it.base), slug: it.base, href: "/?" + it.base, type: "folder", size: it.size, count: it.count, updated: it.updated }
-  : { kind: "file", title: toTitle(it.base), slug: it.base, href: "/" + it.base, type: it.ext.slice(1), size: it.size, updated: it.updated });
+  ? { kind: "folder", title: toTitle(it.base), slug: it.base, href: "/?" + encodeURIComponent(it.base), type: "folder", size: it.size, count: it.count, updated: it.updated }
+  : { kind: "file", title: toTitle(it.base), slug: it.base, href: "/" + urlPath(it.base), type: it.ext.slice(1), size: it.size, updated: it.updated });
 
 const folders = {};
 for (const it of items) {
@@ -618,9 +623,9 @@ for (const it of items) {
   folders[it.base] = {
     title: toTitle(it.base),
     items: [
-      { kind: "file", title: "Index", slug: "index", href: "/" + it.base, type: it.ext.slice(1), size: it.size, updated: it.updated },
+      { kind: "file", title: "Index", slug: "index", href: "/" + urlPath(it.base), type: it.ext.slice(1), size: it.size, updated: it.updated },
       ...it.children.map((c) => ({
-        kind: "file", title: toTitle(c.base), slug: c.base, href: "/" + it.base + "/" + c.base,
+        kind: "file", title: toTitle(c.base), slug: c.base, href: "/" + urlPath(it.base, c.base),
         type: c.ext.slice(1), size: c.size, updated: c.updated,
       })),
     ],

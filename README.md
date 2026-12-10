@@ -32,7 +32,8 @@ files/
 
 - `/lp-radio` membuka `index.html` atau `index.md` di folder itu.
 - `/?lp-radio` membuka daftar isi folder. Dari halaman utama, folder diketuk untuk membuka daftar ini.
-- Setiap `.md` atau `.html` langsung di dalam folder (selain index) menjadi halaman di `/lp-radio/nama-file`.
+- Setiap `.md` atau `.html` langsung di dalam folder (selain index) menjadi halaman di `/lp-radio/nama-file`. Nama dengan spasi atau huruf besar tetap bisa dibuka.
+- Di daftar isi folder, `index` tampil sebagai item pertama.
 - Aset (gambar, css, js, json) disalin apa adanya, termasuk di sub-folder. Rujuk aset dengan path absolut, misalnya `/lp-radio/img/favicon.png`, supaya tetap benar di halaman mana pun.
 - Folder harus punya tepat satu entri: `index.html` atau `index.md`. Folder tanpa index dilewati dengan peringatan.
 - Nama folder tidak boleh sama dengan nama file di `files/`, misalnya `lp-radio/` dan `lp-radio.html` akan dianggap bentrok.
@@ -40,7 +41,8 @@ files/
 
 ## Aturan
 
-- Nama file: huruf kecil, angka, dan tanda hubung. Contoh: `catatan-rapat.md`.
+- Nama file bebas: huruf besar atau kecil, angka, spasi, titik, tanda hubung, dan garis bawah. Contoh: `Catatan Rapat.md`. Karakter `/ \ ? # % : * " < > |` tidak diizinkan.
+- Nama yang sama dengan perbedaan huruf besar/kecil dianggap bentrok, misalnya `Note.md` dan `note.md`.
 - Jangan pakai dua file dengan nama dasar sama (`note.md` dan `note.html`).
 - Nama `index` dicadangkan untuk halaman utama, yang dibuat otomatis.
 - Logo ada di `img/icon-512.png`.

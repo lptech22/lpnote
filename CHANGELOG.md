@@ -9,8 +9,14 @@
 - Aset di dalam folder (gambar, css, js, json), termasuk di sub-folder, disalin ke hasil build.
 - Build menolak folder yang punya dua index, atau yang namanya sama dengan file di `files/`. Folder tanpa index dilewati dengan peringatan.
 
+**Nama file**
+- Nama file dan folder tidak harus huruf kecil. Spasi, huruf besar, titik, dan garis bawah diizinkan.
+- Karakter `/ \ ? # % : * " < > |` tetap tidak diizinkan.
+- Nama yang hanya beda huruf besar/kecil dianggap bentrok.
+
 **Halaman utama**
-- Daftar folder menampilkan jumlah file di dalamnya.
+- Daftar folder menampilkan jumlah file di dalamnya, termasuk index.
+- Index tampil sebagai item pertama di daftar isi folder.
 - Tampilan folder punya tombol kembali ke halaman utama, dan judul folder di header.
 - Pencarian dan urutan tetap berfungsi di dalam daftar folder.
 
