@@ -24,6 +24,11 @@
 - Tampilan folder menampilkan judul folder di header, tanpa tombol kembali.
 - Pencarian dan urutan tetap berfungsi di dalam daftar folder.
 
+**Service worker**
+- `sw.js` di root sekarang bersifat umum dan dipakai semua aplikasi. Daftar halaman aplikasi ada di `APP_PAGES`.
+- Cache semua aplikasi memakai awalan `lpnote-pages-`, sehingga pembaruan satu aplikasi tidak menghapus cache aplikasi lain.
+- Cache lama `lp-radio-v2` sampai `v4` dibersihkan otomatis.
+
 **Pengembangan**
 - Versi di footer diperbarui ke v1.3.
 

@@ -55,6 +55,15 @@ node build.js
 ```
 Hasilnya ada di folder `dist/`.
 
+## Aplikasi dan service worker
+
+Aplikasi di dalam LP Note (misalnya radio) bisa dipasang sebagai aplikasi di HP. Agar service worker bisa dipakai bersama:
+
+- `sw.js` harus berada di root repo, sejajar dengan `build.js`. Jangan taruh di dalam `files/`, karena scope service worker mengikuti lokasinya.
+- Di `sw.js`, tambahkan alamat halaman aplikasi ke daftar `APP_PAGES`. Contoh: `'/lp-radio'`.
+- Halaman aplikasi mendaftarkan `sw.js` dari root, dan punya manifest serta ikon sendiri.
+- Setiap perubahan `sw.js` membuat service worker baru aktif saat dibuka. Pengguna yang sudah memasang aplikasi perlu membuka ulang agar versi baru dipakai.
+
 ## Riwayat versi
 
 Lihat [CHANGELOG.md](CHANGELOG.md).
