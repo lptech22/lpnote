@@ -208,6 +208,10 @@ html.lock{overflow:hidden}
 #offList input{width:20px;height:20px;accent-color:var(--accent)}
 #offList span{flex:1}
 #offList small{color:var(--muted)}
+.sheet #offList .del{min-height:36px;padding:0 12px;font-size:.8rem}
+#offWipe[hidden]{display:none}
+#offSpace{color:var(--muted)}
+.sheet #offClose{background:#FF3B30;color:#fff;border-color:transparent}
 #offBar{width:100%;accent-color:var(--accent)}
 @media print{.install{display:none!important}}
 </style>
@@ -899,8 +903,9 @@ sync();
  <div id="offSum"></div>
  <progress id="offBar" max="1" value="0" hidden></progress>
  <small id="offMsg" role="status"></small>
- <button type="button" id="offGo">Unduh</button>
- <button type="button" id="offClose">Tutup</button>
+ <small id="offSpace"></small>
+ <button type="button" id="offWipe" hidden>Hapus semua unduhan</button>
+ <div class="pfoot"><button type="button" id="offGo">Unduh</button><button type="button" id="offClose">Tutup</button></div>
 </div></div>
 <script>
 /* unduh untuk offline: teks, daftar ayat, dan audio per juz */
@@ -915,8 +920,34 @@ function offSum(){
  $("offGo").disabled=!stop&&!s.length;
 }
 function offPaint(){
- $("offList").innerHTML=MB.map((m,i)=>`<label><input type="checkbox" value="${i+1}"${have[i+1]?" checked disabled":""}><span>Juz ${i+1}</span><small>${m.toFixed(1)} MB${have[i+1]?" · Tersimpan":""}</small></label>`).join("");
- offSum();
+ $("offList").innerHTML=MB.map((m,i)=>`<label><input type="checkbox" value="${i+1}"${have[i+1]?" checked disabled":""}><span>Juz ${i+1}</span><small>${m.toFixed(1)} MB${have[i+1]?" · Tersimpan":""}</small>${have[i+1]&&!stop?`<button type="button" class="del" data-j="${i+1}" aria-label="Hapus juz ${i+1}">Hapus</button>`:""}</label>`).join("");
+ $("offWipe").hidden=!!stop||!Object.keys(have).length;
+ offSum();offSpace();
+}
+async function offSpace(){
+ try{
+  const{usage,quota}=await navigator.storage.estimate(),f=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":(b/1048576).toFixed(0)+" MB";
+  const tetap=await navigator.storage.persisted();
+  $("offSpace").textContent=`Terpakai ${f(usage)} · sisa kuota ${f(quota-usage)} · penyimpanan ${tetap?"permanen":"belum permanen"}`;
+ }catch{$("offSpace").textContent=""}
+}
+async function dropJuz(j){
+ const data=await caches.open(DATA),snd=await caches.open(SND),[a,b]=await pageRange(j);
+ delete have[j];localStorage.setItem(OKEY,JSON.stringify(have));
+ for(let p=a;p<=b;p++){
+  const r=await data.match(`${API}/verses/by_page/${p}?per_page=50`,{ignoreVary:true});
+  if(r)for(const v of (await r.json()).verses)await snd.delete(urlFor(v.verse_key),{ignoreVary:true});
+ }
+}
+async function offDrop(list){
+ if(stop||!confirm(list.length>1?"Hapus semua audio yang tersimpan?":`Hapus audio Juz ${list[0]}?`))return;
+ $("offMsg").textContent="Menghapus...";
+ try{
+  if(list.length>1){await caches.delete(SND);have={};localStorage.setItem(OKEY,"{}")}
+  else await dropJuz(list[0]);
+  $("offMsg").textContent="Terhapus.";
+ }catch(e){$("offMsg").textContent="Gagal menghapus: "+e.message}
+ offPaint();
 }
 async function keep(cache,url,signal){
  if(await cache.match(url,{ignoreVary:true}))return;
@@ -948,7 +979,8 @@ async function offRun(){
  if(stop)return stop.abort();
  const list=boxes().filter(c=>c.checked&&!c.disabled).map(c=>+c.value);
  if(!list.length)return;
- stop=new AbortController();
+ stop=new AbortController();$("offWipe").hidden=true;
+ $("offList").querySelectorAll?.(".del").forEach(b=>b.remove());
  const signal=stop.signal;
  $("offGo").textContent="Batalkan";$("offBar").hidden=false;
  boxes().forEach(c=>c.disabled=true);$("offAll").disabled=true;
@@ -965,6 +997,8 @@ async function offRun(){
 $("offBtn").onclick=()=>{if(!stop)offPaint();$("offline").classList.add("open");lock()};
 $("offClose").onclick=()=>{$("offline").classList.remove("open");lock()};
 $("offList").onchange=offSum;
+$("offList").onclick=e=>{const b=e.target.closest(".del");if(b){e.preventDefault();offDrop([+b.dataset.j])}};
+$("offWipe").onclick=()=>offDrop(Object.keys(have).length?[...Array(30)].map((_,i)=>i+1):[]);
 $("offAll").onclick=()=>{const c=boxes().filter(x=>!x.disabled),on=c.some(x=>!x.checked);c.forEach(x=>x.checked=on);offSum()};
 $("offGo").onclick=offRun;
 </script>
