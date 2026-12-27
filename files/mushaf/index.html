@@ -202,6 +202,12 @@ html.lock{overflow:hidden}
 .install[hidden]{display:none}
 .install span{flex:1}
 .install button{border:0;border-radius:12px;padding:10px 14px;font:inherit;background:var(--accent-soft);color:var(--accent)}
+#offList{max-height:38vh;overflow:auto;overscroll-behavior:contain;text-align:left}
+#offList label{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+#offList input{width:20px;height:20px;accent-color:var(--accent)}
+#offList span{flex:1}
+#offList small{color:var(--muted)}
+#offBar{width:100%;accent-color:var(--accent)}
 @media print{.install{display:none!important}}
 </style>
 </head>
@@ -306,6 +312,7 @@ html.lock{overflow:hidden}
   </div>
   </div>
  </section>
+ <button type="button" id="offBtn">Unduh untuk Offline</button>
  <button id="pClose">Tutup</button>
 </div></div>
 
@@ -884,6 +891,82 @@ addEventListener("pagehide",()=>{paintSeek();save();saveView()});
 setMode(mode);
 document.fonts.ready.then(refresh);
 sync();
+</script>
+<div class="sheet" id="offline"><div role="dialog" aria-modal="true" aria-label="Unduh untuk Offline">
+ <b>Unduh untuk Offline</b>
+ <button type="button" id="offAll">Pilih semua</button>
+ <div id="offList"></div>
+ <div id="offSum"></div>
+ <progress id="offBar" max="1" value="0" hidden></progress>
+ <small id="offMsg" role="status"></small>
+ <button type="button" id="offGo">Unduh</button>
+ <button type="button" id="offClose">Tutup</button>
+</div></div>
+<script>
+/* unduh untuk offline: teks, daftar ayat, dan audio per juz */
+const MB=[14,13.9,14.4,13.7,15.1,13,14.2,14.1,13.2,13.4,14.4,14.5,14,13.9,14.2,13.8,14.3,15.3,13.9,13.6,13.6,14.6,14.7,13.8,14.1,14.1,14.7,14.3,14.8,13.2];
+const OKEY="mushaf_offline",DATA="lpnote-mushaf-v1",SND="lpnote-mushaf-audio";
+let have={},stop=null;
+try{have=JSON.parse(localStorage.getItem(OKEY))||{}}catch{}
+const boxes=()=>[...$("offList").querySelectorAll("input")];
+function offSum(){
+ const s=boxes().filter(c=>c.checked&&!c.disabled),t=s.reduce((n,c)=>n+MB[c.value-1],0);
+ $("offSum").textContent=s.length?`${s.length} juz · ${t.toFixed(1)} MB`:"Belum ada juz dipilih";
+ $("offGo").disabled=!stop&&!s.length;
+}
+function offPaint(){
+ $("offList").innerHTML=MB.map((m,i)=>`<label><input type="checkbox" value="${i+1}"${have[i+1]?" checked disabled":""}><span>Juz ${i+1}</span><small>${m.toFixed(1)} MB${have[i+1]?" · Tersimpan":""}</small></label>`).join("");
+ offSum();
+}
+async function keep(cache,url,signal){
+ if(await cache.match(url,{ignoreVary:true}))return;
+ for(let i=0;;i++){
+  try{const r=await fetch(url,{signal});if(!r.ok)throw Error("HTTP "+r.status);await cache.put(url,r);return}
+  catch(e){if(signal.aborted||e.name=="QuotaExceededError"||i>1)throw e;await new Promise(f=>setTimeout(f,1500*(i+1)))}
+ }
+}
+async function saveJuz(j,signal){
+ const data=await caches.open(DATA),snd=await caches.open(SND);
+ $("offMsg").textContent=`Juz ${j}: menyiapkan teks...`;
+ for(const u of ["/juzs","/chapters"])await keep(data,API+u,signal);
+ if((await loadJuz(j)).items.some(x=>x.verseKey=="ERR"))throw Error("teks gagal dimuat");
+ const[a,b]=await pageRange(j),keys=[];
+ for(let p=a;p<=b;p++){
+  const u=`${API}/verses/by_page/${p}?per_page=50`;
+  await keep(data,u,signal);
+  keys.push(...(await(await data.match(u,{ignoreVary:true})).json()).verses.map(v=>v.verse_key));
+ }
+ let i=0,done=0,fail=null;
+ const work=async()=>{while(i<keys.length&&!fail){
+  try{await keep(snd,urlFor(keys[i++]),signal)}catch(e){fail=e;return}
+  $("offMsg").textContent=`Juz ${j}: ${++done}/${keys.length} ayat`;$("offBar").value=done/keys.length;
+ }};
+ await Promise.all([work(),work(),work(),work()]);
+ if(fail)throw fail;
+}
+async function offRun(){
+ if(stop)return stop.abort();
+ const list=boxes().filter(c=>c.checked&&!c.disabled).map(c=>+c.value);
+ if(!list.length)return;
+ stop=new AbortController();
+ const signal=stop.signal;
+ $("offGo").textContent="Batalkan";$("offBar").hidden=false;
+ boxes().forEach(c=>c.disabled=true);$("offAll").disabled=true;
+ let msg="Selesai. Juz tersimpan bisa dipakai offline.",lockScr;
+ try{lockScr=await navigator.wakeLock.request("screen")}catch{}
+ try{
+  navigator.storage?.persist?.().catch(()=>{});
+  for(const j of list){await saveJuz(j,signal);have[j]=1;localStorage.setItem(OKEY,JSON.stringify(have))}
+ }catch(e){msg=signal.aborted?"Dibatalkan. Unduh lagi untuk melanjutkan.":e.name=="QuotaExceededError"?"Ruang penyimpanan tidak cukup.":"Gagal: "+e.message+". Unduh lagi untuk melanjutkan."}
+ stop=null;lockScr?.release();
+ $("offGo").textContent="Unduh";$("offBar").hidden=true;$("offAll").disabled=false;$("offMsg").textContent=msg;
+ offPaint();
+}
+$("offBtn").onclick=()=>{if(!stop)offPaint();$("offline").classList.add("open");lock()};
+$("offClose").onclick=()=>{$("offline").classList.remove("open");lock()};
+$("offList").onchange=offSum;
+$("offAll").onclick=()=>{const c=boxes().filter(x=>!x.disabled),on=c.some(x=>!x.checked);c.forEach(x=>x.checked=on);offSum()};
+$("offGo").onclick=offRun;
 </script>
 <div class="install" id="install" hidden><span>Pasang Mushaf di HP</span><button type="button" id="iNo">Nanti</button><button type="button" id="iYes">Install</button></div>
 <script>
