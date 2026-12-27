@@ -13,6 +13,36 @@ const APP_PAGES = [
   '/mushaf',
 ];
 
+// Mushaf: aset, font, dan data ayat disimpan agar bisa dibuka offline
+const MUSHAF = 'lpnote-mushaf-v1';
+const MUSHAF_ASSETS = ['/mushaf/manifest.json', '/mushaf/img/icon-192.png', '/mushaf/img/icon-512.png', '/mushaf/img/maskable-512.png'];
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Scheherazade+New&display=swap';
+const isMushafFile = (url) =>
+  (url.origin === self.location.origin && MUSHAF_ASSETS.includes(url.pathname)) ||
+  url.origin === 'https://fonts.gstatic.com' ||
+  url.href === FONT_CSS ||
+  url.href.startsWith('https://api.quran.com/api/v4/');
+
+// Ambil dari cache dulu; kalau belum ada, ambil dari internet lalu simpan
+async function cacheFirst(href) {
+  const c = await caches.open(MUSHAF);
+  const hit = await c.match(href, { ignoreVary: true });
+  if (hit) return hit;
+  const res = await fetch(href);
+  if (res.ok) await c.put(href, res.clone()).catch(() => {});
+  return res;
+}
+
+// Font harus disiapkan saat pasang, karena halaman pertama belum dikendalikan service worker
+async function precacheMushaf() {
+  await Promise.all(MUSHAF_ASSETS.map(p => cacheFirst(self.location.origin + p).catch(() => {})));
+  try {
+    const css = await (await cacheFirst(FONT_CSS)).text();
+    const fonts = css.match(/https:\/\/fonts\.gstatic\.com\/[^)'"]+/g) || [];
+    await Promise.all(fonts.map(u => cacheFirst(u).catch(() => {})));
+  } catch (err) {}
+}
+
 // Samakan "/lp-radio/" dan "/lp-radio" agar cache-nya satu
 const normPath = (pathname) => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
 const isAppPage = (pathname) => APP_PAGES.includes(normPath(pathname));
@@ -21,6 +51,7 @@ self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
       .then(c => Promise.all(APP_PAGES.map(p => c.add(p).catch(() => {}))))
+      .then(precacheMushaf)
       .then(() => self.skipWaiting())
   );
 });
@@ -37,7 +68,9 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin || !isAppPage(url.pathname)) return;
+  if (e.request.method !== 'GET') return;
+  if (isMushafFile(url)) return e.respondWith(cacheFirst(url.href));
+  if (url.origin !== self.location.origin || !isAppPage(url.pathname)) return;
   e.respondWith(
     fetch(e.request).then(res => {
       if (res.ok) {
