@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mushaf Juz Selector</title>
+<link rel="manifest" href="/mushaf/manifest.json">
+<meta name="theme-color" content="#EDF1F8">
+<link rel="icon" href="/mushaf/img/icon-192.png">
+<link rel="apple-touch-icon" href="/mushaf/img/maskable-512.png">
+<meta name="apple-mobile-web-app-title" content="Mushaf">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Scheherazade+New&display=swap" rel="stylesheet">
 <script>
 let t;try{t=localStorage.getItem("mushaf_theme")}catch(e){}
@@ -193,6 +198,11 @@ html.lock{overflow:hidden}
  .tag{flex:0 0 auto!important;font-family:var(--quran)!important;font-size:6.5pt!important;line-height:1.1!important;white-space:nowrap!important}
  .ar{display:block!important;flex:0 1 auto!important;min-width:0!important;max-width:100%!important;overflow:visible!important;font-size:9pt!important;line-height:1.5!important;white-space:nowrap!important;padding:.2mm 0!important}
 }
+.install{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;max-width:420px;margin:auto;display:flex;gap:8px;align-items:center;padding:12px 16px;border-radius:20px;background:var(--solid);border:1px solid var(--line);color:var(--text)}
+.install[hidden]{display:none}
+.install span{flex:1}
+.install button{border:0;border-radius:12px;padding:10px 14px;font:inherit;background:var(--accent-soft);color:var(--accent)}
+@media print{.install{display:none!important}}
 </style>
 </head>
 <body>
@@ -874,6 +884,19 @@ addEventListener("pagehide",()=>{paintSeek();save();saveView()});
 setMode(mode);
 document.fonts.ready.then(refresh);
 sync();
+</script>
+<div class="install" id="install" hidden><span>Pasang Mushaf di HP</span><button type="button" id="iNo">Nanti</button><button type="button" id="iYes">Install</button></div>
+<script>
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+let ask;
+const box=document.getElementById("install");
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;box.hidden=false});
+document.getElementById("iYes").onclick=async()=>{box.hidden=true;if(ask){ask.prompt();await ask.userChoice;ask=null}};
+document.getElementById("iNo").onclick=()=>box.hidden=true;
+addEventListener("appinstalled",()=>box.hidden=true);
+/* warna bilah status mengikuti tema */
+const tc=()=>document.querySelector('meta[name="theme-color"]').content=document.documentElement.dataset.theme=="dark"?"#0B0C12":"#EDF1F8";
+new MutationObserver(tc).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});tc();
 </script>
 </body>
 </html>
