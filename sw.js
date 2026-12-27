@@ -43,6 +43,27 @@ async function precacheMushaf() {
   } catch (err) {}
 }
 
+// Audio tersimpan: elemen audio meminta potongan (Range), jadi dipotong dari file utuh
+async function audio(req) {
+  const hit = await (await caches.open('lpnote-mushaf-audio')).match(req.url, { ignoreVary: true });
+  if (!hit) return fetch(req);
+  const m = /bytes=(\d+)-(\d*)/.exec(req.headers.get('range') || '');
+  if (!m) return hit;
+  const blob = await hit.blob();
+  const start = Number(m[1]);
+  const end = Math.min(m[2] ? Number(m[2]) : blob.size - 1, blob.size - 1);
+  if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${blob.size}` } });
+  return new Response(blob.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': 'audio/mpeg',
+      'Content-Range': `bytes ${start}-${end}/${blob.size}`,
+      'Content-Length': String(end - start + 1),
+      'Accept-Ranges': 'bytes',
+    },
+  });
+}
+
 // Samakan "/lp-radio/" dan "/lp-radio" agar cache-nya satu
 const normPath = (pathname) => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
 const isAppPage = (pathname) => APP_PAGES.includes(normPath(pathname));
@@ -69,6 +90,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+  if (url.href.startsWith('https://everyayah.com/data/Ghamadi_40kbps/')) return e.respondWith(audio(e.request));
   if (isMushafFile(url)) return e.respondWith(cacheFirst(url.href));
   if (url.origin !== self.location.origin || !isAppPage(url.pathname)) return;
   e.respondWith(
