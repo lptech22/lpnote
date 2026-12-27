@@ -10,6 +10,7 @@ const LEGACY_CACHES = ['lp-radio-v2', 'lp-radio-v3', 'lp-radio-v4'];
 // Alamat halaman aplikasi yang di-cache (network-first, cache sebagai cadangan saat offline)
 const APP_PAGES = [
   '/lp-radio',
+  '/mushaf',
 ];
 
 // Samakan "/lp-radio/" dan "/lp-radio" agar cache-nya satu
