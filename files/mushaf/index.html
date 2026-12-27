@@ -212,6 +212,11 @@ html.lock{overflow:hidden}
 #offWipe[hidden]{display:none}
 #offSpace{color:var(--muted)}
 .sheet #offClose{background:#FF3B30;color:#fff;border-color:transparent}
+.pfoot>[hidden]+*,.pfoot>:has(+[hidden]){grid-column:1/-1}
+#offSum:empty,#offMsg:empty{display:none}
+#confirm small{color:var(--muted)}
+.sheet #cfYes{background:#FF3B30;color:#fff;border-color:transparent}
+#offline .pfoot button{min-height:40px;font-size:.85rem}
 #offBar{width:100%;accent-color:var(--accent)}
 @media print{.install{display:none!important}}
 </style>
@@ -898,14 +903,18 @@ sync();
 </script>
 <div class="sheet" id="offline"><div role="dialog" aria-modal="true" aria-label="Unduh untuk Offline">
  <b>Unduh untuk Offline</b>
- <button type="button" id="offAll">Pilih semua</button>
+ <small id="offSpace"></small>
+ <div class="pfoot"><button type="button" id="offAll">Pilih semua</button><button type="button" id="offWipe" hidden>Hapus semua</button></div>
  <div id="offList"></div>
  <div id="offSum"></div>
  <progress id="offBar" max="1" value="0" hidden></progress>
  <small id="offMsg" role="status"></small>
- <small id="offSpace"></small>
- <button type="button" id="offWipe" hidden>Hapus semua unduhan</button>
  <div class="pfoot"><button type="button" id="offGo">Unduh</button><button type="button" id="offClose">Tutup</button></div>
+</div></div>
+<div class="sheet" id="confirm"><div role="alertdialog" aria-modal="true" aria-labelledby="cfTitle">
+ <b id="cfTitle"></b>
+ <small>Audio dihapus dari HP dan bisa diunduh lagi saat online.</small>
+ <div class="pfoot"><button type="button" id="cfNo">Batal</button><button type="button" id="cfYes">Hapus</button></div>
 </div></div>
 <script>
 /* unduh untuk offline: teks, daftar ayat, dan audio per juz */
@@ -916,7 +925,7 @@ try{have=JSON.parse(localStorage.getItem(OKEY))||{}}catch{}
 const boxes=()=>[...$("offList").querySelectorAll("input")];
 function offSum(){
  const s=boxes().filter(c=>c.checked&&!c.disabled),t=s.reduce((n,c)=>n+MB[c.value-1],0);
- $("offSum").textContent=s.length?`${s.length} juz · ${t.toFixed(1)} MB`:"Belum ada juz dipilih";
+ $("offSum").textContent=s.length?`${s.length} juz · ${t.toFixed(1)} MB`:"";
  $("offGo").disabled=!stop&&!s.length;
 }
 function offPaint(){
@@ -927,8 +936,7 @@ function offPaint(){
 async function offSpace(){
  try{
   const{usage,quota}=await navigator.storage.estimate(),f=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":(b/1048576).toFixed(0)+" MB";
-  const tetap=await navigator.storage.persisted();
-  $("offSpace").textContent=`Terpakai ${f(usage)} · sisa kuota ${f(quota-usage)} · penyimpanan ${tetap?"permanen":"belum permanen"}`;
+  $("offSpace").textContent=`Terpakai ${f(usage)} · sisa kuota ${f(quota-usage)}`;
  }catch{$("offSpace").textContent=""}
 }
 async function dropJuz(j){
@@ -939,8 +947,17 @@ async function dropJuz(j){
   if(r)for(const v of (await r.json()).verses)await snd.delete(urlFor(v.verse_key),{ignoreVary:true});
  }
 }
+function ask(title){
+ return new Promise(done=>{
+  const close=v=>{$("confirm").classList.remove("open");lock();done(v)};
+  $("cfTitle").textContent=title;
+  $("cfNo").onclick=()=>close(false);$("cfYes").onclick=()=>close(true);
+  $("confirm").onclick=e=>{if(e.target==$("confirm"))close(false)};
+  $("confirm").classList.add("open");lock();
+ });
+}
 async function offDrop(list){
- if(stop||!confirm(list.length>1?"Hapus semua audio yang tersimpan?":`Hapus audio Juz ${list[0]}?`))return;
+ if(stop||!await ask(list.length>1?"Hapus semua unduhan?":`Hapus Juz ${list[0]}?`))return;
  $("offMsg").textContent="Menghapus...";
  try{
   if(list.length>1){await caches.delete(SND);have={};localStorage.setItem(OKEY,"{}")}
