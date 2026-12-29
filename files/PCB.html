@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PCB 3D JSON Viewer</title>
+<style>
+:root{color-scheme:dark;--bg:#101411;--panel:#19211b;--line:#2b382e;--text:#e8f0e9;--muted:#9baa9d;--accent:#7bc58a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,Arial,sans-serif}
+header{height:58px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#151c17}
+.brand{font-weight:750;letter-spacing:.3px}.brand span{color:var(--accent)}.wrap{display:grid;grid-template-columns:290px 1fr;height:calc(100vh - 58px)}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:14px;overflow:auto}.viewer{position:relative;min-width:0;background:radial-gradient(circle at 50% 40%,#26352a,#101511 70%);overflow:hidden}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:18px 0 9px}
+h3:first-child{margin-top:2px}.btn,input,select{font:inherit}.btn{background:#263329;border:1px solid #3a4b3d;color:var(--text);padding:9px 11px;border-radius:8px;cursor:pointer}.btn:hover{border-color:var(--accent)}.btn.primary{background:#315b3b;border-color:#477d53}.btnrow{display:flex;gap:7px;flex-wrap:wrap}.upload{display:block;text-align:center;width:100%;margin-bottom:8px}
+input[type=file]{display:none}label.check{display:flex;align-items:center;gap:9px;padding:7px 2px;color:#d5dfd6}input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+select{width:100%;background:#111913;color:var(--text);border:1px solid var(--line);padding:9px;border-radius:8px}
+.status{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px;overflow-wrap:anywhere}.hint{font-size:12px;color:var(--muted);line-height:1.5}
+#canvas{width:100%;height:100%;display:block}.toolbar{position:absolute;top:12px;left:12px;display:flex;gap:7px;flex-wrap:wrap}.toolbar .btn{background:#18231bdc;backdrop-filter:blur(8px)}.legend{position:absolute;bottom:12px;left:12px;background:#172019dc;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:11px;color:#c6d2c8}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;color:#9baa9d}.empty strong{display:block;color:#dce8dd;font-size:18px;margin-bottom:6px}
+@media(max-width:700px){.wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:calc(100vh - 58px)}aside{border-right:0;border-bottom:1px solid var(--line);max-height:42vh}.viewer{min-height:300px}header{height:52px}.wrap{height:calc(100vh - 52px)}}
+</style>
+</head>
+<body>
+<header><div class="brand">PCB <span>3D VIEWER</span></div><div class="hint">JSON · WebGL</div></header>
+<div class="wrap">
+<aside>
+<h3>File desain</h3>
+<label class="btn primary upload" for="file">Pilih file JSON</label><input id="file" type="file" accept=".json,application/json">
+<div class="btnrow"><button class="btn" id="demo">Muat contoh</button><button class="btn" id="clear">Bersihkan</button></div>
+<div id="status" class="status">Belum ada file. Pilih JSON PCB untuk memulai.</div>
+
+<h3>Layer tembaga</h3>
+<label class="check"><input type="checkbox" id="fc" checked> F.Cu (Top)</label>
+<label class="check"><input type="checkbox" id="bc" checked> B.Cu (Bottom)</label>
+<label class="check"><input type="checkbox" id="inner" checked> Inner copper layers</label>
+
+<h3>Tampilan papan</h3>
+<label class="check"><input type="checkbox" id="board" checked> Board body</label>
+<label class="check"><input type="checkbox" id="mask" checked> Solder mask</label>
+<label class="check"><input type="checkbox" id="silk" checked> Silkscreen</label>
+<label class="check"><input type="checkbox" id="pads" checked> Pads & vias</label>
+<label class="check"><input type="checkbox" id="tracks" checked> Tracks</label>
+<label class="check"><input type="checkbox" id="components" checked> Component outlines</label>
+
+<h3>Mode render</h3>
+<select id="mode"><option value="solid">Solid 3D</option><option value="wire">Wireframe</option><option value="top">Top view / 2D</option></select>
+<div class="btnrow" style="margin-top:10px"><button class="btn" id="reset">Reset view</button><button class="btn" id="shot">Screenshot</button></div>
+<h3>Format JSON yang didukung</h3>
+<div class="hint">Objek JSON dapat berisi <b>board</b> (outline, thickness), <b>tracks</b>, <b>pads</b>, <b>vias</b>, dan <b>components</b>. Koordinat menggunakan mm. Lihat contoh JSON di bawah jika file belum memiliki format tersebut.</div>
+</aside>
+<main class="viewer">
+<canvas id="canvas"></canvas>
+<div class="toolbar"><button class="btn" id="top">Top</button><button class="btn" id="front">Front</button><button class="btn" id="iso">Isometric</button></div>
+<div class="legend"><span class="dot" style="background:#d99b45"></span>F.Cu &nbsp; <span class="dot" style="background:#4d9ac7"></span>B.Cu &nbsp; <span class="dot" style="background:#77a66a"></span>Mask</div>
+<div class="empty" id="empty"><div><strong>PCB 3D Viewer</strong>Impor file JSON untuk menampilkan desain PCB</div></div>
+</main>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const canvas=document.querySelector('#canvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(canvas.clientWidth,canvas.clientHeight);
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#111812');
+const camera=new THREE.PerspectiveCamera(42,canvas.clientWidth/canvas.clientHeight,.1,5000);
+camera.position.set(90,85,105);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x52604e,2));
+const light=new THREE.DirectionalLight(0xffffff,2.3);light.position.set(40,90,50);scene.add(light);
+const grid=new THREE.GridHelper(300,60,0x344238,0x263329);scene.add(grid);
+const root=new THREE.Group();scene.add(root);
+let currentData=null, boardGroup=null, groups={};
+const $=id=>document.getElementById(id);
+const mat=(color,rough=.65)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.12,side:THREE.DoubleSide});
+function point(p){if(Array.isArray(p))return [Number(p[0]||0),Number(p[1]||0)];return [Number(p?.x||0),Number(p?.y||0)]}
+function line(points,y,zmat,r=.18){if(!points||points.length<2)return;const pts=points.map(p=>{const [x,z]=point(p);return new THREE.Vector3(x,y,z)});const curve=new THREE.CatmullRomCurve3(pts,false,'centripetal',0);const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(pts[0],pts[pts.length-1]),Math.max(2,pts.length*5),r,6,false),zmat);if(pts.length>2){mesh.geometry.dispose();const positions=[];for(let i=0;i<pts.length-1;i++){const g=new THREE.TubeGeometry(new THREE.LineCurve3(pts[i],pts[i+1]),1,r,6,false);g.translate(0,0,0);positions.push(g); }const merged=new THREE.BufferGeometry();const arr=[];positions.forEach(g=>{const a=g.attributes.position;for(let k=0;k<a.count;k++)arr.push(a.getX(k),a.getY(k),a.getZ(k));g.dispose()});merged.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));mesh.geometry=merged;}root.add(mesh);return mesh}
+function circle(x,z,r,y,material){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.22,24),material);m.position.set(x,y,z);root.add(m);return m}
+function polygonShape(points){const s=new THREE.Shape();points.forEach((p,i)=>{const [x,z]=point(p);if(i===0)s.moveTo(x,z);else s.lineTo(x,z)});s.closePath();return s}
+function build(data){
+ root.clear();groups={};currentData=data;const b=data.board||{};const outline=b.outline||data.outline||[[-30,-20],[30,-20],[30,20],[-30,20]];
+ const xs=outline.map(p=>point(p)[0]),zs=outline.map(p=>point(p)[1]);const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...zs)-Math.min(...zs);const thick=Number(b.thickness??1.6);
+ const cx=(Math.max(...xs)+Math.min(...xs))/2,cz=(Math.max(...zs)+Math.min(...zs))/2;
+ // center all board coordinates
+ const shift=root;shift.position.set(-cx,0,-cz);
+ const shape=polygonShape(outline);const geom=new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false});
+ geom.rotateX(Math.PI/2);geom.translate(0,thick/2,0);
+ boardGroup=new THREE.Group();root.add(boardGroup);
+ const body=new THREE.Mesh(geom,mat('#245b3c'));body.position.y=0;boardGroup.add(body);
+ const maskMesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshStandardMaterial({color:'#397b4b',transparent:true,opacity:.46,side:THREE.DoubleSide}));maskMesh.rotation.x=-Math.PI/2;maskMesh.position.y=thick/2+.02;boardGroup.add(maskMesh);
+ groups.board=boardGroup;groups.mask=maskMesh;
+ const addGroup=n=>{const g=new THREE.Group();root.add(g);groups[n]=g;return g};
+ const trackG=addGroup('tracks'),padG=addGroup('pads'),silkG=addGroup('silk'),compG=addGroup('components');
+ const trackMatF=mat('#d99b45'),trackMatB=mat('#4d9ac7'),trackMatI=mat('#a88ad4');
+ (data.tracks||[]).forEach(t=>{const layer=t.layer||'F.Cu',y=layer==='B.Cu'?-thick/2-.12:thick/2+.12;const m=layer==='B.Cu'?trackMatB:layer==='F.Cu'?trackMatF:trackMatI;const pts=t.points||t.path||[[t.x1||0,t.y1||0],[t.x2||0,t.y2||0]];const rad=Number(t.width||.45)/2;const a=pts.map(p=>{const [x,z]=point(p);return new THREE.Vector3(x,y,z)});for(let i=0;i<a.length-1;i++){const v=a[i+1].clone().sub(a[i]);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,v.length(),8),m);mesh.position.copy(a[i]).add(a[i+1]).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());mesh.userData.layer=layer;trackG.add(mesh)}});
+ (data.pads||[]).concat(data.vias||[]).forEach(p=>{const [x,z]=point(p);const r=Number(p.diameter||p.size||1.8)/2;const y=p.layer==='B.Cu'?-thick/2-.16:thick/2+.16;const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.25,24),mat(p.type==='via'?'#c7a9dc':p.layer==='B.Cu'?'#4d9ac7':'#e4b55f'));mesh.position.set(x,y,z);padG.add(mesh);const hole=Number(p.drill||0);if(hole>0){const hm=new THREE.Mesh(new THREE.CylinderGeometry(hole/2,hole/2,.28,16),mat('#111812'));hm.position.copy(mesh.position);padG.add(hm)}});
+ (data.components||[]).forEach(c=>{const [x,z]=point(c);const sx=Number(c.width||5),sz=Number(c.height||5);const geo=new THREE.BoxGeometry(sx,.8,sz);const m=new THREE.Mesh(geo,mat('#283b2d'));m.position.set(x,thick/2+.5,z);compG.add(m);const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:'#c8d4c9'}));edges.position.copy(m.position);compG.add(edges)});
+ (data.silkscreen||[]).forEach(s=>{const pts=s.points||s.path;if(pts)line(pts,thick/2+.7,new THREE.MeshBasicMaterial({color:'#eeeece'}),.09)});
+ const max=Math.max(w,h,30);camera.position.set(max*1.45,max*1.35,max*1.7);controls.target.set(0,0,0);controls.update();$('empty').style.display='none';
+ $('status').textContent=`Loaded: ${w.toFixed(1)} × ${h.toFixed(1)} mm · thickness ${thick} mm · ${(data.tracks||[]).length} tracks · ${(data.pads||[]).length} pads · ${(data.vias||[]).length} vias`;
+ apply();
+}
+function apply(){if(!currentData)return;groups.board.visible=$('board').checked;groups.mask.visible=$('mask').checked;groups.silk.visible=$('silk').checked;groups.pads.visible=$('pads').checked;groups.tracks.visible=$('tracks').checked;groups.components.visible=$('components').checked;
+ groups.tracks.children.forEach(o=>{const layer=o.userData.layer||'';o.visible=layer==='B.Cu'?$('bc').checked:layer==='F.Cu'?$('fc').checked:$('inner').checked});
+}
+['fc','bc','inner','board','mask','silk','pads','tracks','components'].forEach(id=>$(id).addEventListener('change',apply));
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{build(JSON.parse(await f.text()))}catch(err){$('status').textContent='JSON tidak valid atau format tidak terbaca: '+err.message}});
+$('clear').onclick=()=>{root.clear();currentData=null;$('empty').style.display='grid';$('status').textContent='Viewer dibersihkan.'};
+$('demo').onclick=()=>build({board:{thickness:1.6,outline:[[-35,-24],[35,-24],[35,24],[-35,24]]},tracks:[{layer:'F.Cu',width:.8,points:[[-25,-15],[-10,-15],[-10,8],[20,8]]},{layer:'F.Cu',width:.55,points:[[-25,12],[0,12],[0,-8],[25,-8]]},{layer:'B.Cu',width:.7,points:[[-25,-5],[18,-5],[18,17],[26,17]]}],pads:[{x:-25,y:-15,diameter:2.5,drill:1},{x:20,y:8,diameter:2.5,drill:1},{x:-25,y:12,diameter:2.5,drill:1},{x:25,y:-8,diameter:2.5,drill:1}],vias:[{x:0,y:12,diameter:1.5,drill:.6}],components:[{x:0,y:0,width:12,height:8},{x:23,y:15,width:6,height:5}],silkscreen:[{points:[[-30,-19],[30,-19],[30,19],[-30,19],[-30,-19]]}]});
+$('reset').onclick=()=>{camera.position.set(90,85,105);controls.target.set(0,0,0);controls.update()};
+$('top').onclick=()=>{camera.position.set(0,140,0.01);controls.target.set(0,0,0);controls.update()};
+$('front').onclick=()=>{camera.position.set(0,0,150);controls.target.set(0,0,0);controls.update()};
+$('iso').onclick=()=>{camera.position.set(90,85,105);controls.target.set(0,0,0);controls.update()};
+$('mode').onchange=e=>{const wire=e.target.value==='wire';root.traverse(o=>{if(o.isMesh&&o.material){o.material.wireframe=wire}});if(e.target.value==='top')$('top').click()};
+$('shot').onclick=()=>{const a=document.createElement('a');a.download='pcb-view.png';a.href=renderer.domElement.toDataURL('image/png');a.click()};
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}window.addEventListener('resize',resize);
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body>
+</html>
